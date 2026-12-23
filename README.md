@@ -2,9 +2,9 @@
 
 AI-powered multilingual delivery NDR rescue agent for the India AI Open Round 2 challenge.
 
-**Status: milestone 1 of 8.** The application skeleton, database and health checks exist. TMS
-integration, conversations, evaluation APIs and the dashboard are **not built yet**.
-See [docs/PLAN.md](docs/PLAN.md).
+**Status:** both evaluation APIs work end to end against the real TMS sandbox in English, Hindi,
+Hinglish and Tamil. The reminder, dashboard, AI model and deployment are **not built yet**.
+See [docs/PLAN.md](docs/PLAN.md) and [docs/TMS_CONTRACT.md](docs/TMS_CONTRACT.md).
 
 ## Run it
 
@@ -49,6 +49,19 @@ After changing `app/db/models.py`, generate a migration and read it before apply
 uv run alembic revision --autogenerate -m "describe the change"
 ```
 
+Score the official sample conversations offline (put the pilot pack's files in `data/`, which is
+not committed):
+
+```bash
+uv run python -m evals.replay data/sample_conversations.jsonl
+```
+
+Check a running server against the real TMS sandbox, using a throwaway tenant:
+
+```bash
+uv run python scripts/live_check.py http://localhost:8000
+```
+
 ## Where things are
 
 | Path | Purpose |
@@ -57,6 +70,9 @@ uv run alembic revision --autogenerate -m "describe the change"
 | `app/config.py` | Settings from environment variables |
 | `app/logging.py` | Logs that leave out customer data |
 | `app/api/` | Web endpoints |
+| `app/conversation/` | Understands messages, decides, and replies |
+| `app/tms/` | TMS client and safe write-back |
+| `app/safety/` | STOP detection and promise checks |
 | `app/db/` | Tables and database connection |
 | `migrations/` | Versioned database changes |
 | `tests/` | Automated tests |

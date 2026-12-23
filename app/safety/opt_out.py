@@ -14,7 +14,7 @@ class OptOutSignal(StrEnum):
 
 # The whole message must be one of these, apart from polite words.
 _KEYWORDS = {
-    "stop", "stop it", "stop all", "unsubscribe", "opt out", "optout",
+    "stop", "stop it", "stop msg", "stop msgs", "stop all", "unsubscribe", "opt out", "optout",
     "band karo", "band kro", "bandh karo", "band kar do", "band kijiye",
     "स्टॉप", "बंद करो", "बन्द करो", "बंद करें", "बंद कर दो", "बंद कीजिए",
     "niruthu", "niruthunga", "ஸ்டாப்", "நிறுத்து", "நிறுத்துங்க", "நிறுத்துங்கள்",
@@ -31,6 +31,15 @@ _PHRASES = compile_normalised(
             r"\bstop (?:these |the |all |your )*(?:messages?|msgs?|texts?|calls?)\b",
             r"\b(?:dont|do not|never) (?:message|msg|text|contact|call|disturb) (?:me|us)\b",
             r"\bunsubscribe\b",
+            r"\bstop receiving\b",
+            r"\b(?:dont|do not|no longer) want (?:to (?:receive|get) )?(?:any |these |this |your |more )*(?:messages?|msgs?|texts?|calls?)\b",
+            r"\bno (?:more|further) (?:messages?|msgs?|texts?|calls?)\b",
+            r"\bleave me alone\b|\bremove (?:my|me|this) (?:number|from)\b",
+            r"\b(?:mat|na|nahi) (?:bhejo|bhejna|bheje|bhejiye|karo) (?:mujhe )?(?:messages?|msgs?)\b",
+            r"\b(?:messages?|msgs?) (?:mat|na|nahi) (?:bheje|bhejiye|kare|kijiye|chahiye)\b",
+            r"(?:மெசேஜ்?|செய்தி|மெசேஜஸ்|செய்திகள்) வேண்டாம்",
+            r"\b(?:bhejna|messages?|msgs?) (?:band|bandh) (?:karo|kro|kar do|kijiye)\b",
+            r"(?:भेजना|मैसेज|मेसेज) (?:बंद|बन्द) (?:करो|करें|कर दो|कीजिए)",
             r"\b(?:messages?|msgs?|calls?) (?:mat|na|band) (?:karo|kro|karna|kar do|bhejo|bhejna)\b",
             r"(?:मैसेज|मेसेज|संदेश|कॉल) (?:मत|ना|न|बंद|बन्द) (?:करो|करना|करें|कर दो|भेजो|भेजना|भेजें)",
             r"\b(?:message|msg) (?:anuppa|panna)(?:dhinga|dheenga|theenga|dhe|the|vendam)\b",

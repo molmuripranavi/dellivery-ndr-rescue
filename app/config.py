@@ -16,6 +16,14 @@ class Settings(BaseSettings):
     # SecretStr keeps the password out of printed settings.
     database_url: SecretStr = Field(min_length=1)
 
+    # Encrypts messages, addresses and TMS keys in the database.
+    # Changing it makes existing data unreadable.
+    pii_encryption_key: SecretStr = Field(min_length=32)
+
+    tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
+    # The longest one TMS operation may take, including every retry.
+    tms_deadline_seconds: float = 40
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, value: SecretStr) -> SecretStr:

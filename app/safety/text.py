@@ -14,6 +14,8 @@ def normalise(text: str) -> str:
         category = unicodedata.category(char)
         if category == "Cf" or char in "'’":  # invisible joiners; "don't" becomes "dont"
             continue
+        if category == "Nd":  # Hindi and Tamil digits become 0-9
+            char = str(unicodedata.digit(char))
         cleaned.append(char if category[0] in "LMN" else " ")
     return " ".join("".join(cleaned).split())
 

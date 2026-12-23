@@ -1,6 +1,6 @@
 """Database tables.
 
-Only the parts that do not depend on the TMS or evaluation API documents exist so far.
+Customer messages, addresses and TMS keys are stored encrypted (see app/db/crypto.py).
 """
 
 import uuid
@@ -13,13 +13,18 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
+    Integer,
     MetaData,
     String,
-    Text,
     UniqueConstraint,
     func,
+    text,
 )
+from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.db.crypto import EncryptedJSON, EncryptedText
 
 
 class ConversationState(StrEnum):
@@ -39,6 +44,13 @@ class MessageSender(StrEnum):
     CUSTOMER = "CUSTOMER"
     AGENT = "AGENT"
     HUMAN = "HUMAN"
+
+
+class WriteStatus(StrEnum):
+    PENDING = "PENDING"  # saved, not yet acknowledged
+    CONFIRMED = "CONFIRMED"  # the TMS acknowledged exactly this change
+    REJECTED = "REJECTED"  # the TMS refused it; nothing changed
+    UNKNOWN = "UNKNOWN"  # no clear answer; safe to retry with the same key
 
 
 def _one_of(column: str, values: type[StrEnum]) -> str:
@@ -75,6 +87,10 @@ class Conversation(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     shipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shipments.id"), index=True)
     state: Mapped[str] = mapped_column(String(32), default=ConversationState.OPEN)
+    language: Mapped[str] = mapped_column(String(16), default="en")
+    # Shipment details, the customer's answers so far, and the proposal awaiting a "yes".
+    context: Mapped[dict] = mapped_column(MutableDict.as_mutable(EncryptedJSON), default=dict)
+    tms_api_key: Mapped[str | None] = mapped_column(EncryptedText)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -99,7 +115,37 @@ class Message(Base):
     conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"))
     external_id: Mapped[str | None] = mapped_column(String(128))
     sender: Mapped[str] = mapped_column(String(16))
-    body: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(EncryptedText)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+
+class TmsWrite(Base):
+    """Every change we ask the TMS to make, saved before it is sent."""
+
+    __tablename__ = "tms_writes"
+    __table_args__ = (
+        CheckConstraint(_one_of("status", WriteStatus), name="status_valid"),
+        # Never double-book: at most one live re-attempt per shipment, whatever the code does.
+        Index(
+            "uq_tms_writes_one_reattempt",
+            "shipment_id",
+            unique=True,
+            postgresql_where=text("action = 'reattempt' AND status <> 'REJECTED'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"), index=True)
+    shipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shipments.id"))
+    action: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict] = mapped_column(EncryptedJSON)
+    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True)
+    status: Mapped[str] = mapped_column(String(16), default=WriteStatus.PENDING)
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

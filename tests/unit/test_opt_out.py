@@ -6,10 +6,12 @@ from app.safety.opt_out import OptOutSignal, detect_opt_out
 @pytest.mark.parametrize(
     "message",
     [
+        "I want to stop receiving this", "leave me alone", "no more messages", "remove my number",
+        "mat bhejo messages", "message na bheje", "இனி மெசேஜ் வேண்டாம்", "stop msg",
         "STOP", "stop.", "Please stop!", "🛑 Stop 🛑", "unsubscribe", "Don't message me again",
         "stop sending me these", "stop all messages", "band karo", "message mat bhejo please",
         "स्टॉप", "बंद करो", "कृपया मैसेज मत करो", "मुझे मैसेज मत भेजो।",
-        "ஸ்டாப்", "நிறுத்துங்கள்", "தயவுசெய்து மெசேஜ் அனுப்பாதீங்க", "message anuppadheenga",
+        "stop bhejna band karo", "ஸ்டாப்", "நிறுத்துங்கள்", "தயவுசெய்து மெசேஜ் அனுப்பாதீங்க", "message anuppadheenga",
     ],
 )  # fmt: skip
 def test_opt_out(message):
@@ -34,7 +36,8 @@ def test_stopping_the_delivery_needs_a_question(message):
     "message",
     [
         "", "👍", "I live near the bus stop", "Deliver tomorrow", "cancel the order", "ruko, kal bhejo",
-        "call me before delivery", "मेरा घर बस स्टॉप के पास है", "दुकान बंद थी", "கடை மூடியிருந்தது",
+        "call me before delivery", "I did not get my parcel", "I dont get off work until 6",
+        "I have not received this", "मेरा घर बस स्टॉप के पास है", "दुकान बंद थी", "கடை மூடியிருந்தது",
     ],
 )  # fmt: skip
 def test_ordinary_messages(message):

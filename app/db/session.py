@@ -13,6 +13,8 @@ from app.config import get_settings
 def get_engine() -> Engine:
     return create_engine(
         get_settings().database_url.get_secret_value(),
+        pool_size=10,
+        max_overflow=20,
         pool_pre_ping=True,  # replace connections the server has dropped
         hide_parameters=True,  # keep customer data out of database error messages
         connect_args={"connect_timeout": 5},
