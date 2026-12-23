@@ -31,3 +31,8 @@ Open `/ops` and sign in with the desk password.
 
 Customers use our web chat page. WhatsApp and SMS are not connected, so in this version somebody has
 to send the customer their chat link.
+
+## Known limit
+
+The agent books one new slot per shipment. If the same parcel fails again after that, the agent does
+not contact the customer by itself, and a new request goes to the desk instead of being booked.

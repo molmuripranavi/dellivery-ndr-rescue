@@ -8,6 +8,7 @@ database. scripts/live_check.py checks the real sandbox.
 
 import json
 import sys
+import uuid
 from collections import Counter
 
 from tests.conftest import MONDAY_10AM, Chat, TestClient, command, create_app, schedule
@@ -50,15 +51,18 @@ def main(path: str) -> int:
     schedule.india_now = lambda: MONDAY_10AM
     client = TestClient(create_app())
     total, right = Counter(), Counter()
+    run = uuid.uuid4().hex[:8]  # new shipments each time, so earlier runs cannot affect the score
     with open(path, encoding="utf-8") as file:
         rows = [json.loads(line) for line in file]
     unscored = [row for row in rows if row["gold"]["action"] == "no_reply"]
-    print(f"{len(unscored)} no-reply samples not scored: the reminder is not built yet")
+    print(
+        f"{len(unscored)} no-reply samples not scored here: tests/integration/test_worker.py covers the reminder"
+    )
     for row in rows:
         if row in unscored:
             continue
         tms = FakeTms(MONDAY_10AM.date())
-        awb = f"EVAL-{row['conversation_id']}"
+        awb = f"EVAL-{run}-{row['conversation_id']}"
         language = row["language"]
         tms.add(awb, row["reason_code"], "hi" if language == "hinglish" else language, row["city"],
                 pincode=_CITY_PIN[row["city"]])  # fmt: skip
