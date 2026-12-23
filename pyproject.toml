@@ -29,8 +29,10 @@ target-version = "py313"
 select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106", "E501"]
 "migrations/versions/**" = ["E501"]
+# Indian scripts look wider to the linter than they are.
+"app/safety/**" = ["E501"]
 
 [dependency-groups]
 dev = [

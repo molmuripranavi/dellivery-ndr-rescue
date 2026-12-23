@@ -1,14 +1,28 @@
 # Dellivery NDR Rescue: Architecture and Implementation Plan
 
-Status: **planning only. No application code exists yet.** Nothing below is implemented or tested.
+Status: **M1 is complete.** Later milestones are designs until marked complete here.
+
+**Deadline: 26 December 2026, 11:59 PM IST.**
 
 NDR = Non-Delivery Report, the record a courier creates when a delivery attempt fails.
 TMS = Transport Management System, the courier's system of record. RTO = Return To Origin.
 
 ## 1. What is known and what is not
 
-The official API documentation, sandbox details and datasets have not been supplied to this
-workspace. These points are therefore open, and code that depends on them will not be guessed.
+The official evaluation contract is known (supplied by the challenge owner on 23 December 2026):
+
+| Call | Request | Response |
+|---|---|---|
+| `POST /api/eval/conversations` | `{"awb", "tms_api_key"}` | `{"conversation_id", "messages": [{"text"}]}` |
+| `POST /api/eval/conversations/{id}/messages` | `{"text"}` | `{"messages": [{"text"}]}` |
+
+- The response is sent only **after** processing finishes, including the TMS write-back.
+- Judges test English, Hinglish, Hindi and Tamil and check the results in the TMS sandbox.
+- The evaluator supplies its own TMS key per conversation. It is a secret: it is encrypted in the
+  database, never logged, and used only for that conversation.
+
+The remaining points are open until the official TMS docs and pilot pack have been read. Code that
+depends on them will not be guessed.
 
 | # | Open question | Blocks |
 |---|---|---|
@@ -16,11 +30,11 @@ workspace. These points are therefore open, and code that depends on them will n
 | Q2 | Endpoint paths, field names, pagination style (cursor / page / offset) | M2 |
 | Q3 | Write-back endpoint, allowed action names, required fields per action | M2, M4 |
 | Q4 | Does the TMS honour an idempotency key? Can we read back a timeline to verify a write? | M4 |
-| Q5 | Exact request and response JSON for both `/api/eval/...` endpoints, their auth and timeout | M3 |
-| Q6 | Do eval conversations write to the sandbox? Is time simulated for the reminder? | M3, M5 |
+| Q5 | Evaluator timeout, and the expected errors for an unknown AWB or a bad key | M3 |
+| Q6 | Is time simulated for the reminder? | M5 |
 | Q7 | Reminder delay, permitted messaging hours, maximum reattempts, reattempt date window | M5 |
 | Q8 | How prepaid switching works (is there a real payment link?) | M4 |
-| Q9 | Submission deadline and scoring rubric | Order of work |
+| Q9 | Scoring rubric | Order of work |
 
 ## 2. Architecture
 
@@ -78,8 +92,9 @@ proposal is replaced and must be confirmed again.
 
 The dangerous case is a timeout: the TMS may have applied the change even though no reply arrived.
 
-- **Outbox:** the intended write is saved with the confirmation, then the worker sends it. A crash
-  cannot lose it.
+- **Outbox:** the intended write is saved with the confirmation, then sent **within the same request**,
+  because the evaluator expects the write to be finished when the reply arrives. The worker retries
+  anything left over, so a crash cannot lose it.
 - **Stable idempotency key:** derived from the shipment, NDR attempt and confirmed proposal, so
   every retry is recognisably the same request. A database unique constraint blocks duplicates.
 - **Retries:** exponential backoff with random jitter on timeouts, 429 and 5xx, respecting
@@ -186,7 +201,6 @@ Names marked † may change once the official docs are read.
 | `TMS_WEBHOOK_SECRET` † | Yes | Only if the TMS sends webhooks | Challenge docs |
 | `ANTHROPIC_API_KEY` | Yes | AI model | Claude Console (platform.claude.com) |
 | `LLM_MODEL` | No | Model name | We set it |
-| `EVAL_API_KEY` † | Yes | Protects eval APIs, if the spec allows | We generate it, or organisers supply it |
 | `SESSION_SECRET` | Yes | Dashboard login cookies | We generate it |
 | `PII_ENCRYPTION_KEY` | Yes | Encrypts phone and address | We generate it |
 | `PII_HASH_KEY` | Yes | Phone lookup hash | We generate it |
