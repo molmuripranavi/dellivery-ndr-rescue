@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading">
+  <h1>Failed deliveries</h1>
+  <details class="menu">
+    <summary>Add a test delivery</summary>
+    <form method="post" action="/ops/test-ndr" class="card">
+      <label>Reason <select name="reason">{% for code, label in REASONS.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>Language <select name="language">{% for code, label in LANGUAGES.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+      <button class="primary">Create in TMS sandbox</button>
+    </form>
+  </details>
+</div>
+<form id="filters" class="filters" action="/ops" hx-get="/ops" hx-target="#live" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change, input changed delay:400ms from:#q">
+  <label>Status <select name="view">{% for code, label in views.items() %}<option value="{{ code }}" {{ "selected" if filters.view == code }}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Reason <select name="reason"><option value="">Any</option>{% for code, label in REASONS.items() %}<option value="{{ code }}" {{ "selected" if filters.reason == code }}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Language <select name="language"><option value="">Any</option>{% for code, label in LANGUAGES.items() %}<option value="{{ code }}" {{ "selected" if filters.language == code }}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="grow">Search <input id="q" type="search" name="q" value="{{ filters.q }}" placeholder="AWB, brand or city"></label>
+  <noscript><button>Apply</button></noscript>
+</form>
+{% include "_live.html" %}
+{% endblock %}

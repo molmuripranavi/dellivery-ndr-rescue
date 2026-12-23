@@ -80,6 +80,54 @@ class Shipment(Base):
     conversations: Mapped[list["Conversation"]] = relationship(back_populates="shipment")
 
 
+class NdrEvent(Base):
+    """A failed delivery reported by the TMS."""
+
+    __tablename__ = "ndr_events"
+
+    ndr_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    shipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shipments.id"), index=True)
+    source: Mapped[str] = mapped_column(String(8))  # feed or eval
+    status: Mapped[str] = mapped_column(String(16))  # open or closed
+    brand: Mapped[str] = mapped_column(String(64))
+    reason_code: Mapped[str] = mapped_column(String(64))
+    remark: Mapped[str] = mapped_column(String(255))
+    language: Mapped[str | None] = mapped_column(String(16))
+    city: Mapped[str | None] = mapped_column(String(64))
+    attempt_no: Mapped[int | None] = mapped_column(Integer)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    details: Mapped[dict] = mapped_column(EncryptedJSON)  # customer, address, items, amount
+    phone_hash: Mapped[str] = mapped_column(String(64), index=True)
+
+
+class OptOut(Base):
+    """People who said STOP, by a keyed hash of their phone number. Covers all their orders."""
+
+    __tablename__ = "opt_outs"
+
+    phone_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuditEntry(Base):
+    """What people did in the dashboard."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    actor: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(32))
+    awb: Mapped[str | None] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StoredSecret(Base):
+    __tablename__ = "stored_secrets"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(EncryptedText)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
     __table_args__ = (CheckConstraint(_one_of("state", ConversationState), name="state_valid"),)
@@ -91,6 +139,14 @@ class Conversation(Base):
     # Shipment details, the customer's answers so far, and the proposal awaiting a "yes".
     context: Mapped[dict] = mapped_column(MutableDict.as_mutable(EncryptedJSON), default=dict)
     tms_api_key: Mapped[str | None] = mapped_column(EncryptedText)
+    source: Mapped[str] = mapped_column(String(8), default="eval")  # eval, ops or auto
+    # Why the desk should look at this, when the state is NEEDS_REVIEW.
+    attention: Mapped[str | None] = mapped_column(String(32))
+    outcome: Mapped[str | None] = mapped_column(String(16))  # RESCUED, RETURNED or OPTED_OUT
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_message_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sender: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

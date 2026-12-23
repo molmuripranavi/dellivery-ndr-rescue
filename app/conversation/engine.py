@@ -9,6 +9,7 @@ import re
 from collections.abc import Callable
 from datetime import date, datetime
 
+from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -22,18 +23,18 @@ from app.db.models import (
     ConversationState,
     Message,
     MessageSender,
-    Shipment,
+    OptOut,
     TmsWrite,
     WriteStatus,
 )
 from app.safety.opt_out import OptOutSignal, detect_opt_out
 from app.tms import writeback
 from app.tms.client import TmsClient, TmsUnavailable
+from app.tms.feed import latest_ndr, store_ndr
 
 logger = logging.getLogger(__name__)
 
 State = ConversationState
-_SILENT_STATES = {State.OPTED_OUT, State.HUMAN_TAKEOVER}
 
 # First three PIN digits of the cities in the pilot, so a new PIN can correct the city too.
 _CITY_BY_PIN = {
@@ -43,16 +44,24 @@ _CITY_BY_PIN = {
 _TAMIL_NADU = {"Chennai", "Coimbatore"}
 
 
+class ContactNotAllowed(Exception):
+    """The customer has asked us to stop messaging them."""
+
+
 def start(
-    session: Session, tms: TmsClient, awb: str, api_key: str
+    session: Session, tms: TmsClient, awb: str, api_key: str, *, source: str
 ) -> tuple[Conversation, list[str]]:
     ndr = tms.get_ndr(awb)
     shipment = tms.get_shipment(awb)
+    event = store_ndr(session, ndr, "eval" if source == "eval" else "feed")
+    # STOP covers all of a customer's orders. The evaluation API relies on the TMS flag alone,
+    # because every test shipment made in the sandbox has the same phone number.
+    if source != "eval" and session.get(OptOut, event.phone_hash):
+        raise ContactNotAllowed
 
-    session.execute(insert(Shipment).values(awb=awb).on_conflict_do_nothing())
-    stored = session.query(Shipment).filter_by(awb=awb).one()
     conversation = Conversation(
-        shipment_id=stored.id,
+        shipment_id=event.shipment_id,
+        source=source,
         tms_api_key=api_key,
         language=_first_language(ndr),
         state=State.OPEN,
@@ -76,16 +85,59 @@ def start(
 
 
 def reply_to(session: Session, tms: TmsClient, conversation: Conversation, text: str) -> list[str]:
-    session.add(Message(conversation_id=conversation.id, sender=MessageSender.CUSTOMER, body=text))
+    add_message(session, conversation, MessageSender.CUSTOMER, text)
     session.commit()
     replies = _Turn(session, tms, conversation, schedule.india_now()).handle(text)
     _save_replies(session, conversation, replies)
     return replies
 
 
+def retry_writes(session: Session, tms: TmsClient, conversation: Conversation) -> None:
+    """Background: finish changes whose result we never learned, and tell the customer."""
+    turn = _Turn(session, tms, conversation, schedule.india_now())
+    replies = turn.retry_unfinished()
+    _save_replies(session, conversation, [" ".join(replies)] if replies else [])
+
+
+def remind(session: Session, tms: TmsClient, conversation: Conversation) -> None:
+    """Background: send the single reminder."""
+    turn = _Turn(session, tms, conversation, schedule.india_now())
+    conversation.reminded_at = func.now()
+    _save_replies(session, conversation, [turn.reminder()])
+
+
+def give_to_desk(conversation: Conversation, reason: str) -> None:
+    conversation.state = State.NEEDS_REVIEW
+    conversation.attention = reason
+
+
+def take_over(conversation: Conversation) -> None:
+    conversation.state = State.HUMAN_TAKEOVER
+    conversation.attention = None
+
+
+def give_back(conversation: Conversation) -> None:
+    """Let the agent continue where it left off."""
+    if conversation.context.get("proposal"):
+        conversation.state = State.AWAITING_CONFIRMATION
+    elif conversation.context.get("collecting"):
+        conversation.state = State.AWAITING_DETAILS
+    else:
+        conversation.state = State.RESOLVED if conversation.outcome else State.DIAGNOSING
+    conversation.attention = None
+
+
+def add_message(
+    session: Session, conversation: Conversation, sender: MessageSender, body: str
+) -> None:
+    session.add(Message(conversation_id=conversation.id, sender=sender, body=body))
+    conversation.last_message_at = func.now()
+    conversation.last_sender = sender
+
+
 def _save_replies(session: Session, conversation: Conversation, replies: list[str]) -> None:
     for body in replies:
-        session.add(Message(conversation_id=conversation.id, sender=MessageSender.AGENT, body=body))
+        add_message(session, conversation, MessageSender.AGENT, body)
     session.commit()
 
 
@@ -127,14 +179,16 @@ class _Turn:
         return [f"{greeting} {question} {self._say('stop_hint')}"]
 
     def handle(self, text: str) -> list[str]:
-        if not self._finish_earlier_writes():
-            return [self._say("write_unknown")]
-        if self.conversation.state in _SILENT_STATES:
+        news = self.retry_unfinished()
+        if self.conversation.state == State.OPTED_OUT:
             return []
-
         signal = detect_opt_out(text)
-        if signal == OptOutSignal.OPT_OUT:
+        if signal == OptOutSignal.OPT_OUT:  # honoured even while a person has taken over
             return self._opt_out()
+        if self.conversation.state == State.HUMAN_TAKEOVER:
+            return []
+        if self._waiting_for_tms():
+            return [self._say("write_unknown")]
 
         collecting = self.context.get("collecting")
         found = understand(
@@ -149,7 +203,14 @@ class _Turn:
         if found.asked_for_money:
             replies.insert(0, self._say("no_promise"))
         self.context["turns"] = self.context.get("turns", 0) + 1
-        return [" ".join(replies)]
+        return [" ".join([*news[:1], *replies])]
+
+    def reminder(self) -> str:
+        if self.conversation.state == State.OPEN:
+            question = [self._say(opening_key(self.context["reason_code"]))]
+        else:
+            question = self._current_question()
+        return " ".join([self._say("reminder"), *question])
 
     # --- Understanding helpers ---
 
@@ -231,7 +292,7 @@ class _Turn:
             same_day = day is None or day.isoformat() == booked["date"]
             if same_day and slot in (None, booked["slot"]):
                 return message
-            self._state(State.NEEDS_REVIEW)
+            self._review("CHANGE_REQUEST")
             return [*message, self._say("change_booking")]
 
         if day:
@@ -322,12 +383,12 @@ class _Turn:
 
     def _abuse(self) -> list[str]:
         # End politely and show it to the desk. A later sensible message is still answered.
-        self._state(State.NEEDS_REVIEW)
+        self._review("ABUSE")
         return [self._say("abuse")]
 
-    def _hand_off(self) -> list[str]:
+    def _hand_off(self, reason: str = "ASKED_FOR_HUMAN") -> list[str]:
         self.context.pop("proposal", None)
-        self._state(State.NEEDS_REVIEW)
+        self._review(reason)
         return [self._say("handoff")]
 
     def _after_return(self, found: Understanding) -> list[str]:
@@ -407,8 +468,7 @@ class _Turn:
         except IntegrityError:
             # Another conversation already has a live re-attempt for this shipment.
             self.session.rollback()
-            self.context.pop("proposal", None)
-            return self._hand_off()
+            return self._hand_off("CHANGE_REQUEST")
         return self._send(write)
 
     def _send(self, write: TmsWrite) -> list[str]:
@@ -416,7 +476,7 @@ class _Turn:
         if write.status == WriteStatus.CONFIRMED:
             return self._after_success(write, result or {})
         if write.status == WriteStatus.UNKNOWN:
-            self._state(State.NEEDS_REVIEW)
+            self._review("WRITE_UNCONFIRMED")
             return [self._say("write_unknown")]
         if write.error_code in ("BAD_DATE", "BAD_SLOT"):
             self.context.pop("day", None)
@@ -424,17 +484,17 @@ class _Turn:
         if write.error_code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
             key = "bad_pincode" if write.error_code == "BAD_PINCODE" else "not_serviceable"
             return self._collect("pincode", key, pincode=write.payload["pincode"])
-        return self._hand_off()
+        return self._hand_off("WRITE_REFUSED")
 
     def _after_success(self, write: TmsWrite, result: dict) -> list[str]:
         if write.action == "reattempt":
             self.context["booked"] = {key: write.payload[key] for key in ("date", "slot")}
             self.context["collecting"] = None
-            self._state(State.RESOLVED)
+            self._resolve("RESCUED")
             return [self._booking_message("done_reattempt")]
         if write.action == "rto":
             self.context["returned"] = True
-            self._state(State.RESOLVED)
+            self._resolve("RETURNED")
             return [self._say("done_rto")]
         if write.action == "address":
             self.context["address"] = write.payload
@@ -449,20 +509,35 @@ class _Turn:
         self._state(State.RESOLVED)
         return [done, *self._ask_for_slot_if_needed()]
 
-    def _finish_earlier_writes(self) -> bool:
+    def retry_unfinished(self) -> list[str]:
         """Retry changes with an unknown result, using their original keys."""
+        replies: list[str] = []
         for write in writeback.unfinished(self.session, self.conversation):
+            state = self.conversation.state
             result = writeback.send(self.session, self.tms, self.context["awb"], write)
-            if write.status == WriteStatus.CONFIRMED and write.action != "opt-out":
-                self._after_success(write, result or {})
-            elif write.status == WriteStatus.UNKNOWN and write.action != "opt-out":
-                return False
-        return True
+            if write.action == "opt-out" or write.status == WriteStatus.UNKNOWN:
+                continue
+            if write.status == WriteStatus.CONFIRMED:
+                replies += self._after_success(write, result or {})
+            else:
+                self._review("WRITE_REFUSED")
+            if state in (State.OPTED_OUT, State.HUMAN_TAKEOVER):
+                self._state(state)  # record the result, but say nothing
+                replies = []
+        return replies
+
+    def _waiting_for_tms(self) -> bool:
+        return bool(writeback.unfinished(self.session, self.conversation))
 
     def _opt_out(self) -> list[str]:
         self.context.pop("proposal", None)
         # Stop messaging first; telling the TMS must not be able to delay that.
-        self._state(State.OPTED_OUT)
+        self._resolve("OPTED_OUT", State.OPTED_OUT)
+        event = latest_ndr(self.session, self.conversation.shipment_id)
+        if event and self.conversation.source != "eval":
+            self.session.execute(
+                insert(OptOut).values(phone_hash=event.phone_hash).on_conflict_do_nothing()
+            )
         write = writeback.prepare(self.session, self.conversation, "opt-out", {})
         writeback.send(self.session, self.tms, self.context["awb"], write)
         return [self._say("opted_out")]
@@ -480,6 +555,15 @@ class _Turn:
 
     def _state(self, state: ConversationState) -> None:
         self.conversation.state = state
+        self.conversation.attention = None
+
+    def _review(self, reason: str) -> None:
+        give_to_desk(self.conversation, reason)
+
+    def _resolve(self, outcome: str, state: ConversationState = State.RESOLVED) -> None:
+        self._state(state)
+        self.conversation.outcome = outcome
+        self.conversation.resolved_at = func.now()
 
     def _say(self, key: str, **values: str) -> str:
         return say(self._language, key, **values)

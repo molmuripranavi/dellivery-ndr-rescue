@@ -27,6 +27,12 @@ against the real TMS sandbox (it uses its own throwaway sandbox key):
 uv run python scripts/live_check.py https://YOUR-ADDRESS
 ```
 
+## Open the dashboard
+
+Go to `https://YOUR-ADDRESS/ops`. The password is the `OPS_PASSWORD` value under the web service's
+**Environment** tab in Render. Any name works; it is recorded next to your actions. The list fills in
+about two to three minutes the first time.
+
 ## What to submit
 
 - `POST https://YOUR-ADDRESS/api/eval/conversations`
@@ -44,4 +50,4 @@ first; if they fail, the old version keeps running.
 | Deploy fails at the pre-deploy step | The database may still be starting: deploy again |
 | `/health/ready` shows `unavailable` | The database is down or not migrated: see the service logs |
 | Evaluation API returns 401 | The TMS did not accept the `tms_api_key` in the request |
-| Evaluation API returns 503 | The TMS sandbox did not respond for 40 seconds: try again |
+| Evaluation API returns 503 | The TMS sandbox did not respond for 40 seconds, or its rate limit did not clear in 75: try again |

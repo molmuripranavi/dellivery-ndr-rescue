@@ -1,0 +1,25 @@
+{% set icon, label, tone = status_of(conversation) %}
+<div id="thread" hx-get="/ops/shipments/{{ awb }}/thread?state={{ conversation.state if conversation }}" hx-trigger="every 3s" hx-swap="outerHTML">
+  <p><span class="chip {{ tone }}"><b aria-hidden="true">{{ icon }}</b> {{ label }}</span>
+  {% if conversation and conversation.attention %}<strong>{{ ATTENTION.get(conversation.attention, conversation.attention) }}</strong>{% endif %}</p>
+  {% for item in conversations %}
+    {% if conversations | length > 1 %}<h3>Conversation {{ loop.index }} · {{ item.created_at | india_time }}</h3>{% endif %}
+    <ol class="thread">
+    {% for message in messages[item.id] %}
+      <li class="{{ message.sender | lower }}"><p>{{ message.body }}</p><span class="muted">{{ {"CUSTOMER": "Customer", "AGENT": "Agent", "HUMAN": "Desk"}[message.sender] }} · {{ message.created_at | india_time }}</span></li>
+    {% else %}
+      <li class="muted">No messages were sent.</li>
+    {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">Nobody has contacted this customer yet.</p>
+  {% endfor %}
+  {% if writes %}
+  <h3>Changes sent to the TMS</h3>
+  <ul class="plain">
+  {% for write in writes %}
+    <li>{{ {"CONFIRMED": "✓", "REJECTED": "✕"}.get(write.status, "…") }} {{ ACTIONS[write.action] }}: {{ {"CONFIRMED": "confirmed", "REJECTED": "refused", "UNKNOWN": "not confirmed yet", "PENDING": "being sent"}[write.status] }}{% if write.attempts > 1 %}, {{ write.attempts }} tries{% endif %} <span class="muted">{{ write.updated_at | india_time }}</span></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+</div>

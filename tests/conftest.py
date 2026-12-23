@@ -18,6 +18,10 @@ if not (_url.database or "").endswith("_test"):
 # Set before any app module is imported, because app.main reads settings on import.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["APP_ENV"] = "test"
+os.environ["OPS_PASSWORD"] = "test-password-123"
+os.environ["RUN_WORKER"] = "false"
+os.environ["REMINDER_AFTER_MINUTES"] = "60"
+os.environ["CONTACT_UNTIL_HOUR"] = "21"
 os.environ["PII_ENCRYPTION_KEY"] = "test-key-test-key-test-key-test-key"
 
 from alembic import command  # noqa: E402
@@ -30,6 +34,7 @@ from app.conversation import schedule  # noqa: E402
 from app.db.models import Base  # noqa: E402
 from app.db.session import get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.tms import feed  # noqa: E402
 from app.tms.client import TmsClient  # noqa: E402
 from tests.fake_tms import KEY, FakeTms  # noqa: E402
 
@@ -90,15 +95,17 @@ class Chat:
         def sleep(seconds: float) -> None:
             elapsed[0] += seconds
 
-        client.app.dependency_overrides[get_tms_factory] = lambda: (
-            lambda key: TmsClient(
+        def connect(key: str) -> TmsClient:
+            return TmsClient(
                 "https://tms.test",
                 key,
                 transport=tms.transport,
                 sleep=sleep,
                 clock=lambda: elapsed[0],
             )
-        )
+
+        self.connect = connect
+        client.app.dependency_overrides[get_tms_factory] = lambda: connect
 
     def start(self, awb: str = "DLV1", key: str = KEY) -> str:
         response = self.client.post(
@@ -122,3 +129,12 @@ def chat(client, tms, database):
     with get_engine().begin() as connection:
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
+
+
+@pytest.fixture
+def desk(client, chat, monkeypatch) -> TestClient:
+    """A signed-in dashboard user, with the dashboard and worker using the fake TMS."""
+    monkeypatch.setattr(feed, "connect", chat.connect)
+    form = {"name": "Priya", "password": "test-password-123"}
+    assert client.post("/ops/login", data=form).url.path == "/ops"
+    return client

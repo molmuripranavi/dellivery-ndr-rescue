@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Your Dellivery order{% endblock %}
+{% block content %}
+<section class="card chat">
+  <h1>Your Dellivery order</h1>
+  {% include "_chat.html" %}
+  <form class="compose" hx-post="/chat/{{ conversation.id }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <label><span class="hidden">Message</span>{% include "_chat_input.html" %}</label>
+    <button class="primary">Send</button>
+  </form>
+</section>
+{% endblock %}

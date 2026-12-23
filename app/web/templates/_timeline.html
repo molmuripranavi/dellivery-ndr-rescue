@@ -1,0 +1,6 @@
+{% if shipment %}
+<p>Status: <strong>{{ shipment.status | replace("_", " ") | capitalize }}</strong></p>
+<ol class="plain">{% for entry in shipment.timeline %}<li><strong>{{ entry.event | replace("_", " ") | capitalize }}</strong>{% if entry.detail %}<span class="sub">{{ entry.detail }}</span>{% endif %}{% if entry.at %} <span class="muted">{{ entry.at | tms_time }}</span>{% endif %}</li>{% endfor %}</ol>
+{% else %}
+<p class="muted">The TMS is not responding right now. Reload the page to try again.</p>
+{% endif %}

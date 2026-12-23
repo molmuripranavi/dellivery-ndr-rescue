@@ -3,7 +3,7 @@
 Status on 23 December 2026:
 
 - **Working:** M1; the TMS client; both evaluation APIs; all five outcomes with safe write-back; STOP.
-- **Not built:** storing the NDR feed, reminder, background retries, AI model, dashboard. Deployment is
+- **Not built:** storing the NDR feed, reminder, AI model, WhatsApp and SMS. Deployment is
   configured (render.yaml) but not live.
 
 **Deadline: 26 December 2026, 11:59 PM IST.**

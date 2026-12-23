@@ -279,3 +279,12 @@ def test_customer_data_and_keys_are_encrypted_and_not_logged(chat, tms, caplog):
     for private in ("Green Park", "Civil Lines", "Asha", KEY):
         assert private not in stored
         assert private not in caplog.text
+
+
+def test_waits_out_a_long_rate_limit(chat, tms):
+    tms.add()
+    tms.faults = ["429-long"]
+    chat.start()
+    chat.say("tomorrow morning")
+    tms.write_faults = ["429-long"]
+    assert chat.say("yes").startswith("Done.")

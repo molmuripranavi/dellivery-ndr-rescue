@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ awb }} · NDR Rescue{% endblock %}
+{% block content %}
+<p><a href="/ops">← All deliveries</a></p>
+<h1>{{ awb }}</h1>
+{% if error %}<p class="notice serious" role="alert">{{ error }}</p>{% endif %}
+<div class="columns">
+  <section class="card">
+    {% include "_thread.html" %}
+    {% if not conversation %}
+    <form method="post" action="/ops/shipments/{{ awb }}/start"><button class="primary">Start conversation</button></form>
+    {% elif conversation.state == "OPTED_OUT" %}
+    <p class="notice">This customer said STOP. No more messages can be sent.</p>
+    {% elif conversation.state == "HUMAN_TAKEOVER" %}
+    <form method="post" action="/ops/shipments/{{ awb }}/message" class="compose">
+      <label>Reply as the desk <textarea name="text" rows="3" maxlength="2000" required></textarea></label>
+      <button class="primary">Send</button>
+    </form>
+    <div class="actions">
+      <form method="post" action="/ops/shipments/{{ awb }}/give-back"><button>Give back to agent</button></form>
+      <form method="post" action="/ops/shipments/{{ awb }}/close"><button>Mark as handled</button></form>
+    </div>
+    {% else %}
+    <div class="actions">
+      <form method="post" action="/ops/shipments/{{ awb }}/take-over"><button class="primary">Take over</button></form>
+      {% if conversation.state == "NEEDS_REVIEW" %}<form method="post" action="/ops/shipments/{{ awb }}/close"><button>Mark as handled</button></form>{% endif %}
+    </div>
+    {% endif %}
+    {% if conversation %}<p class="small"><a href="/chat/{{ conversation.id }}" target="_blank" rel="noopener">Open the customer's chat page ↗</a></p>{% endif %}
+  </section>
+  <aside>
+    {% if event %}
+    <section class="card">
+      <h2>Delivery</h2>
+      <dl class="facts">
+        <dt>Customer</dt><dd>{{ event.details.name }}</dd>
+        <dt>Phone</dt><dd><span id="phone">{{ event.details.phone[:2] }}••••••{{ event.details.phone[-2:] }}</span> <button class="quiet" hx-post="/ops/shipments/{{ awb }}/phone" hx-target="#phone">Show</button></dd>
+        <dt>Address</dt><dd>{{ event.details.address.line1 }}, {{ event.details.address.city }} {{ event.details.address.pincode }}</dd>
+        <dt>Order</dt><dd>{{ event.brand }}{% for item in event.details["items"] %}, {{ item.name }}{% endfor %} · ₹{{ event.details.amount }}</dd>
+        <dt>Reason</dt><dd>{{ REASONS.get(event.reason_code, event.reason_code) }}{% if event.remark %}<span class="sub">{{ event.remark }}</span>{% endif %}</dd>
+        <dt>Attempt</dt><dd>{{ event.attempt_no or "–" }}, {{ event.attempted_at | india_time }}</dd>
+      </dl>
+    </section>
+    {% endif %}
+    <section class="card"><h2>TMS timeline</h2>
+      <div hx-get="/ops/shipments/{{ awb }}/timeline" hx-trigger="load">Loading from the TMS…</div>
+    </section>
+    {% if audit %}
+    <section class="card"><h2>Desk activity</h2>
+      <ul class="plain">{% for entry in audit %}<li>{{ entry.actor }}: {{ entry.action | replace("_", " ") | lower }} <span class="muted">{{ entry.created_at | india_time }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

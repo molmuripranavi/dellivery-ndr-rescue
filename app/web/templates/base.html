@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <meta name="robots" content="noindex">
+  <title>{% block title %}NDR Rescue{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <script src="/static/htmx-2.0.11.min.js" defer></script>
+</head>
+<body>
+  {% if person %}
+  <header class="bar">
+    <a class="brand" href="/ops">NDR Rescue</a>
+    <form method="post" action="/ops/logout"><span class="muted">{{ person }}</span> <button class="quiet">Sign out</button></form>
+  </header>
+  {% endif %}
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

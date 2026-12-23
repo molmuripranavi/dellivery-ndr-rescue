@@ -27,5 +27,8 @@ services:
       # Created once by Render. Do not change it: existing conversations would become unreadable.
       - key: PII_ENCRYPTION_KEY
         generateValue: true
+      # Dashboard password: read it under the service's Environment tab after the first deploy.
+      - key: OPS_PASSWORD
+        generateValue: true
       - key: TMS_BASE_URL
         value: https://d2fx6o52qv8n2b.cloudfront.net

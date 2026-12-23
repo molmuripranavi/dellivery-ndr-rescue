@@ -7,13 +7,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, SecretStr
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.conversation import engine
+from app.db.locks import one_at_a_time
 from app.db.models import Conversation
-from app.db.session import get_lock_engine, get_session
+from app.db.session import get_session
 from app.tms.client import TmsClient, TmsNotFound, TmsUnauthorized, TmsUnavailable
 
 router = APIRouter(prefix="/api/eval", tags=["evaluation"])
@@ -53,21 +53,6 @@ TmsFactory = Annotated[Callable[[str], TmsClient], Depends(get_tms_factory)]
 
 
 @contextmanager
-def one_at_a_time(awb: str) -> Iterator[None]:
-    """Handle one request per shipment at a time, across all servers."""
-    with get_lock_engine().connect() as connection:
-        connection.execute(text("SELECT pg_advisory_lock(hashtextextended(:awb, 0))"), {"awb": awb})
-        connection.commit()
-        try:
-            yield
-        finally:
-            connection.execute(
-                text("SELECT pg_advisory_unlock(hashtextextended(:awb, 0))"), {"awb": awb}
-            )
-            connection.commit()
-
-
-@contextmanager
 def tms_errors() -> Iterator[None]:
     try:
         yield
@@ -83,7 +68,7 @@ def tms_errors() -> Iterator[None]:
 def start_conversation(body: StartRequest, session: Database, connect: TmsFactory):
     key = body.tms_api_key.get_secret_value()
     with one_at_a_time(body.awb), tms_errors(), connect(key) as tms:
-        conversation, replies = engine.start(session, tms, body.awb, key)
+        conversation, replies = engine.start(session, tms, body.awb, key, source="eval")
         return {"conversation_id": conversation.id, "messages": _messages(replies)}
 
 

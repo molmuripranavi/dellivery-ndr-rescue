@@ -39,6 +39,7 @@ class FakeTms:
             "courier_remark": extra.pop("remark", ""), "payment_mode": "COD", "cod_amount": 399,
             "customer": {"name": "Asha Rao", "phone": "9876543210", "preferred_language": language},
             "address": address, "status": "open",
+            "attempted_at": f"{self.today.isoformat()}T04:00:00.000Z",
         }  # fmt: skip
         self.shipments[awb] = {
             "awb": awb, "brand": "Plum", "status": "NDR", "payment_mode": "COD", "cod_amount": 399,
@@ -51,13 +52,16 @@ class FakeTms:
 
     def _handle(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
+        if request.headers.get("Authorization", "x").endswith(" "):
+            raise httpx2.LocalProtocolError("Illegal header value", request=request)
         self.requests.append((request.method, path))
         is_write = request.method == "POST"
         faults = self.write_faults if is_write and self.write_faults else self.faults
         fault = faults.pop(0) if faults else None
-        if fault == "429":
+        if fault in ("429", "429-long"):
+            seconds = "58" if fault == "429-long" else "7"
             return httpx2.Response(
-                429, headers={"Retry-After": "7"}, json={"error": {"code": "RATE"}}
+                429, headers={"Retry-After": seconds}, json={"error": {"code": "RATE"}}
             )
         if fault == "500":
             return httpx2.Response(500, json={"error": {"code": "INTERNAL"}})
@@ -70,20 +74,33 @@ class FakeTms:
         def error(status, code):
             return httpx2.Response(status, json={"error": {"code": code, "message": code}})
 
+        if path == "/v1/sandbox/tenants":
+            return httpx2.Response(201, json={"api_key": KEY})
         if request.headers.get("Authorization") != f"Bearer {KEY}":
             return error(401, "UNAUTHORIZED")
+        if path == "/v1/sandbox/ndr":
+            body = json.loads(request.content)
+            awb = self.add(f"DLVS{len(self.ndrs)}", body["reason_code"], body["language"])
+            return httpx2.Response(201, json=self.ndrs[awb])
         parts = path.strip("/").split("/")
         if parts[1] == "ndr":
             params = request.url.params
             if awb := params.get("awb"):
                 rows = [self.ndrs[awb]] if awb in self.ndrs else []
-                return httpx2.Response(200, json={"data": rows, "next_page": None})
+                return httpx2.Response(
+                    200, json={"data": rows, "total": len(rows), "next_page": None}
+                )
             page, size = int(params["page"]), int(params["per_page"])
-            rows = list(self.ndrs.values())
+            rows = [
+                {k: v for k, v in row.items() if k != "status"}
+                for row in self.ndrs.values()
+                if row["status"] == params["status"]
+            ]
             more = page * size < len(rows)
             chunk = rows[(page - 1) * size : page * size]
             return httpx2.Response(
-                200, json={"data": chunk, "next_page": page + 1 if more else None}
+                200,
+                json={"data": chunk, "total": len(rows), "next_page": page + 1 if more else None},
             )
         if parts[1] == "pincodes":
             valid = len(parts[2]) == 6

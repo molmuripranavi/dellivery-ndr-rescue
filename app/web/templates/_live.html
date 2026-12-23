@@ -1,0 +1,38 @@
+{% macro query(page) %}/ops?{{ {"view": filters.view, "reason": filters.reason, "language": filters.language, "q": filters.q, "page": page} | urlencode }}{% endmacro %}
+<div id="live" hx-get="{{ query(filters.page) }}" hx-trigger="every 10s" hx-target="#live" hx-swap="outerHTML">
+  <dl class="tiles">
+    <div class="tile lead"><dt>Rescued</dt><dd>{{ metrics.rescued }}</dd><p>{{ metrics.rescue_rate }} of contacted</p></div>
+    <div class="tile"><dt>Needs attention</dt><dd>{{ metrics.attention }}</dd><p>waiting for the desk</p></div>
+    <div class="tile"><dt>Contacted</dt><dd>{{ metrics.contacted }}</dd><p>{{ metrics.reply_rate }} replied</p></div>
+    <div class="tile"><dt>Returned</dt><dd>{{ metrics.returned }}</dd><p>confirmed by the customer</p></div>
+    <div class="tile"><dt>Median time to resolve</dt><dd>{% if metrics.median_minutes is none %}–{% elif metrics.median_minutes < 1 %}&lt;1 min{% elif metrics.median_minutes < 120 %}{{ metrics.median_minutes | round | int }} min{% else %}{{ (metrics.median_minutes / 60) | round(1) }} h{% endif %}</dd><p>target: under 2 hours</p></div>
+    <div class="tile"><dt>Cost per rescue</dt><dd>{{ metrics.cost_per_rescue }}</dd><p>{{ metrics.messages_per_rescue }} messages, excluding hosting. Target: under ₹10</p></div>
+  </dl>
+  <p class="muted small">{{ "{:,}".format(total) }} match these filters · {{ "{:,}".format(metrics.open) }} open in the TMS · updates every 10 seconds. A rescue is a new delivery slot confirmed by the TMS.</p>
+  {% if rows %}
+  <table class="list">
+    <thead><tr><th>Shipment</th><th>Status</th><th>Reason</th><th>City</th><th>Language</th><th>Failed at</th><th>Last message</th></tr></thead>
+    <tbody>
+    {% for event, awb, conversation in rows %}
+      {% set icon, label, tone = status_of(conversation) %}
+      <tr>
+        <td data-label="Shipment"><a href="/ops/shipments/{{ awb }}">{{ awb }}</a><span class="sub">{{ event.brand }}{% if event.source == "eval" %} · evaluation{% endif %}</span></td>
+        <td data-label="Status"><span class="chip {{ tone }}"><b aria-hidden="true">{{ icon }}</b> {{ label }}</span>{% if conversation and conversation.attention %}<span class="sub">{{ ATTENTION.get(conversation.attention, conversation.attention) }}</span>{% endif %}</td>
+        <td data-label="Reason">{{ REASONS.get(event.reason_code, event.reason_code) }}</td>
+        <td data-label="City">{{ event.city or "–" }}</td>
+        <td data-label="Language">{{ LANGUAGES.get(conversation.language if conversation else event.language, "Not known") }}</td>
+        <td data-label="Failed at">{{ event.attempted_at | india_time }}</td>
+        <td data-label="Last message">{{ (conversation.last_message_at | india_time) if conversation else "–" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <nav class="pages" aria-label="Pages">
+    {% if filters.page > 1 %}<a href="{{ query(filters.page - 1) }}">← Previous</a>{% endif %}
+    <span class="muted">Page {{ filters.page }} of {{ last_page }}</span>
+    {% if filters.page < last_page %}<a href="{{ query(filters.page + 1) }}">Next →</a>{% endif %}
+  </nav>
+  {% else %}
+  <p class="empty card">Nothing matches these filters. The first sync with the TMS takes about two minutes after start-up.</p>
+  {% endif %}
+</div>

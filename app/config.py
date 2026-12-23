@@ -24,6 +24,29 @@ class Settings(BaseSettings):
     # The longest one TMS operation may take, including every retry.
     tms_deadline_seconds: float = 40
 
+    # The pilot's own TMS key, used for the live NDR list. If empty, the app creates a sandbox
+    # tenant for itself on first use and stores that key encrypted. Evaluators send their own keys.
+    tms_api_key: SecretStr | None = None
+
+    # Shared password for the operations dashboard. Without it the dashboard stays closed.
+    ops_password: SecretStr | None = Field(default=None, min_length=12)
+
+    run_worker: bool = True
+    # The brief asks for one reminder but gives no delay or hours, so these are our choices.
+    reminder_after_minutes: int = 60
+    contact_from_hour: int = 9
+    contact_until_hour: int = 21
+    # What one outgoing message costs. Our own chat page is free; set this for a paid channel such
+    # as WhatsApp or SMS so the dashboard's cost per rescue stays correct.
+    message_cost_inr: float = Field(default=0, ge=0)
+    # The brief asks for contact within 30 minutes of a failed attempt.
+    outreach_window_minutes: int = 30
+
+    @field_validator("tms_api_key", "ops_password", mode="before")
+    @classmethod
+    def blank_means_unset(cls, value: object) -> object:
+        return value or None
+
     @model_validator(mode="after")
     def production_needs_its_own_key(self) -> Self:
         if self.app_env == "production" and "not-a-real-secret" in (

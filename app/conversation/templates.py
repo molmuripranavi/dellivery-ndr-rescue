@@ -272,6 +272,12 @@ _TEXT: dict[str, tuple[str, str, str, str]] = {
         "Main sirf is delivery mein help kar sakta hoon.",
         "இந்த டெலிவரிக்கு மட்டுமே என்னால் உதவ முடியும்.",
     ),
+    "reminder": (
+        "A reminder about your order.",
+        "आपके ऑर्डर के बारे में एक बार फिर याद दिला रहे हैं।",
+        "Aapke order ke baare mein ek reminder.",
+        "உங்கள் ஆர்டர் குறித்த ஒரு நினைவூட்டல்.",
+    ),
     "what_to_change": (
         "No problem. What would you like to change?",
         "कोई बात नहीं। आप क्या बदलना चाहेंगे?",

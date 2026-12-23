@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import hmac
 import json
 from functools import lru_cache
 
@@ -16,6 +17,12 @@ from app.config import get_settings
 def _cipher() -> Fernet:
     secret = get_settings().pii_encryption_key.get_secret_value()
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()))
+
+
+def keyed_hash(purpose: str, value: str) -> str:
+    """A one-way hash that cannot be reversed by trying every phone number without our key."""
+    secret = get_settings().pii_encryption_key.get_secret_value().encode()
+    return hmac.new(secret, f"{purpose}:{value}".encode(), hashlib.sha256).hexdigest()
 
 
 class EncryptedText(TypeDecorator):

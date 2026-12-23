@@ -44,6 +44,9 @@ class TmsUnavailable(TmsError):
     """No usable answer before the deadline. A write may or may not have been applied."""
 
 
+_RATE_LIMIT_DEADLINE_SECONDS = 75.0
+
+
 class TmsClient:
     def __init__(
         self,
@@ -57,7 +60,7 @@ class TmsClient:
     ):
         self._http = httpx2.Client(
             base_url=base_url,
-            headers={"Authorization": f"Bearer {api_key}"},
+            headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
             timeout=httpx2.Timeout(15, connect=5),
             transport=transport,
         )
@@ -89,10 +92,22 @@ class TmsClient:
     def iter_ndrs(self, status: str = "open", per_page: int = 50) -> Iterator[dict[str, Any]]:
         page: int | None = 1
         while page is not None:
-            params = {"status": status, "page": page, "per_page": per_page}
-            result = self._request("GET", "/v1/ndr", params=params)
+            result = self.ndr_page(status, page, per_page)
             yield from result["data"]
             page = result["next_page"]
+
+    def ndr_page(self, status: str, page: int, per_page: int = 50) -> dict[str, Any]:
+        params = {"status": status, "page": page, "per_page": per_page}
+        return self._request("GET", "/v1/ndr", params=params)
+
+    # Sandbox only
+
+    def create_tenant(self) -> str:
+        return self._request("POST", "/v1/sandbox/tenants", json={"name": "ndr-rescue"})["api_key"]
+
+    def create_test_ndr(self, reason_code: str, language: str) -> dict[str, Any]:
+        body = {"reason_code": reason_code, "language": language, "customer_name": "Test Customer"}
+        return self._request("POST", "/v1/sandbox/ndr", json=body)
 
     # Writes
 
@@ -107,7 +122,7 @@ class TmsClient:
         )
 
     def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
-        give_up_at = self._clock() + self._deadline_seconds
+        started = self._clock()
         attempt = 0
         while True:
             attempt += 1
@@ -135,7 +150,11 @@ class TmsClient:
             # Wait longer each time, with jitter so parallel requests do not retry in step.
             backoff = min(0.3 * 2 ** (attempt - 1), 4) * random.uniform(0.75, 1.25)  # noqa: S311
             delay = max(backoff, retry_after or 0)
-            if self._clock() + delay >= give_up_at:
+            # The rate limit resets within a minute, so waiting is better than failing.
+            limit = self._deadline_seconds
+            if problem == "429":
+                limit = max(limit, _RATE_LIMIT_DEADLINE_SECONDS)
+            if self._clock() + delay >= started + limit:
                 logger.error("TMS request gave up", extra={"error_type": problem})
                 raise TmsUnavailable(problem)
             logger.warning("TMS request will be retried", extra={"error_type": problem})

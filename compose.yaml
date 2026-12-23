@@ -19,6 +19,7 @@ services:
     environment: &app-env
       DATABASE_URL: postgresql://ndr:ndr@db:5432/ndr
       PII_ENCRYPTION_KEY: local-development-only-not-a-real-secret
+      OPS_PASSWORD: local-dashboard-only
     depends_on:
       db: { condition: service_healthy }
 

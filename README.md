@@ -3,7 +3,8 @@
 AI-powered multilingual delivery NDR rescue agent for the India AI Open Round 2 challenge.
 
 **Status:** both evaluation APIs work end to end against the real TMS sandbox in English, Hindi,
-Hinglish and Tamil. The reminder, dashboard and AI model are **not built yet**.
+Hinglish and Tamil. The [dashboard](docs/DASHBOARD.md), one-time reminder and human takeover are built.
+An AI model, WhatsApp and SMS are **not connected**.
 To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 See [docs/PLAN.md](docs/PLAN.md) and [docs/TMS_CONTRACT.md](docs/TMS_CONTRACT.md).
 
