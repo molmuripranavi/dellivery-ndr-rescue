@@ -73,7 +73,7 @@ uv run python scripts/live_check.py https://YOUR-ADDRESS
 ## What free hosting means
 
 - **It sleeps.** After 15 minutes without visitors, Render stops the app. The next request wakes it and
-  waits about a minute. A judge's tool with a short time limit could give up on that first request.
+  waits up to about a minute, or fails.
   Open `/health/ready` a few minutes before any planned demo, and tell the judges if you can.
 - **Automatic messages stop while it sleeps.** First messages, reminders and unfinished TMS changes
   continue when it wakes. Deliveries that failed more than 30 minutes earlier are then not contacted
@@ -83,9 +83,10 @@ uv run python scripts/live_check.py https://YOUR-ADDRESS
   hours, which is about 400 hours of the app being awake at Neon's smallest size. If Neon's limit is
   used up, the database stops until the next billing period, and so does the app.
 
-A free monitoring site could visit `/health/live` every 10 minutes to stop the app sleeping. Use one
-only for the judging days: running all month needs about 186 Neon hours, more than the 100 you get.
-Check Render's current rules on this first.
+In a test, the first request to the sleeping site returned an error (502) and the next took 19 seconds.
+Give judges the [note for judges](JUDGES.md). We do not recommend a monitoring site that keeps the app
+awake: Render staff have described that as abuse of the free plan. The reliable way to avoid sleeping is
+a paid web plan.
 
 To protect the allowance, open **Compute** settings for your Neon project's branch and set the maximum
 size to **0.25 CU**, the smallest.
