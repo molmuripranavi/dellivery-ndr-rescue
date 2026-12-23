@@ -1,9 +1,9 @@
 """Settings, read from environment variables (or a local .env file)."""
 
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
     # The longest one TMS operation may take, including every retry.
     tms_deadline_seconds: float = 40
+
+    @model_validator(mode="after")
+    def production_needs_its_own_key(self) -> Self:
+        if self.app_env == "production" and "not-a-real-secret" in (
+            self.pii_encryption_key.get_secret_value()
+        ):
+            raise ValueError("PII_ENCRYPTION_KEY is the public example value; generate a real one")
+        return self
 
     @field_validator("database_url")
     @classmethod

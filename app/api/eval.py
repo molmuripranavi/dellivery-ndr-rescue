@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.conversation import engine
 from app.db.models import Conversation
-from app.db.session import get_engine, get_session
+from app.db.session import get_lock_engine, get_session
 from app.tms.client import TmsClient, TmsNotFound, TmsUnauthorized, TmsUnavailable
 
 router = APIRouter(prefix="/api/eval", tags=["evaluation"])
@@ -55,7 +55,7 @@ TmsFactory = Annotated[Callable[[str], TmsClient], Depends(get_tms_factory)]
 @contextmanager
 def one_at_a_time(awb: str) -> Iterator[None]:
     """Handle one request per shipment at a time, across all servers."""
-    with get_engine().connect() as connection:
+    with get_lock_engine().connect() as connection:
         connection.execute(text("SELECT pg_advisory_lock(hashtextextended(:awb, 0))"), {"awb": awb})
         connection.commit()
         try:
