@@ -28,5 +28,7 @@ There is no call for free-text timeline notes: the TMS adds an entry for each wr
 - Reusing an `Idempotency-Key` with a different body returns 200 with the *original* result. We use
   one key per confirmed change and check that the response shows that change.
 - A second re-attempt with a new key replaces the first without an error. Preventing a double
-  booking is our job: we check first, and a database rule allows one live re-attempt per shipment.
+  booking is our job: we check first, and a database rule allows one live re-attempt per failed delivery.
+- Booking a re-attempt closes that NDR. **Assumed, not observed:** a parcel that fails again gets a new
+  open NDR with a new `ndr_id`. The sandbox has no way to make the same parcel fail twice.
 - Address and prepaid changes leave the NDR open, so we then ask for a delivery slot.

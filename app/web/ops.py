@@ -31,7 +31,7 @@ from app.tms import feed
 from app.tms.client import TmsError
 from app.web.pages import REASONS, pages
 from app.web.queries import PAGE_SIZE, VIEWS, Filters, list_ndrs, metrics
-from app.worker import start_conversation
+from app.worker import can_start, start_conversation
 
 router = APIRouter(prefix="/ops", include_in_schema=False)
 logger = logging.getLogger(__name__)
@@ -203,7 +203,8 @@ def start(request: Request, awb: str, person: Person, session: Database) -> Redi
             session.commit()
         else:
             request.session["error"] = (
-                "Not started: there is already a conversation, or this customer has said STOP."
+                "Not started: this failed delivery already has a conversation or is closed, "
+                "or the customer has said STOP."
             )
     return _back_to(awb)
 
@@ -301,6 +302,7 @@ def _shipment_context(session: Session, awb: str) -> dict:
         "event": feed.latest_ndr(session, shipment.id),
         "conversations": conversations,
         "conversation": conversations[-1] if conversations else None,
+        "can_start": can_start(session, shipment.id),
         "messages": messages,
         "writes": writes,
     }

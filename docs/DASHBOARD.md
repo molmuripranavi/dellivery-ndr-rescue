@@ -32,7 +32,9 @@ Open `/ops` and sign in with the desk password.
 Customers use our web chat page. WhatsApp and SMS are not connected, so in this version somebody has
 to send the customer their chat link.
 
-## Known limit
+## When a rescued parcel fails again
 
-The agent books one new slot per shipment. If the same parcel fails again after that, the agent does
-not contact the customer by itself, and a new request goes to the desk instead of being booked.
+The agent contacts the customer again and can book one new slot for each failure. The customer's
+existing chat link opens the new conversation, and the shipment page keeps the history of both.
+It leaves the parcel to the desk if a person already has it, or if an earlier change is unconfirmed.
+The TMS sandbox cannot make the same parcel fail twice, so this is tested only with our stand-in TMS.

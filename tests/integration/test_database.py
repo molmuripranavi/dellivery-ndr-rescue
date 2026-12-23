@@ -8,7 +8,7 @@ from app.db.session import get_engine
 
 
 def make_conversation(session) -> Conversation:
-    conversation = Conversation(shipment=Shipment(awb="TEST-1"))
+    conversation = Conversation(ndr_id="N1", shipment=Shipment(awb="TEST-1"))
     session.add(conversation)
     session.flush()
     return conversation

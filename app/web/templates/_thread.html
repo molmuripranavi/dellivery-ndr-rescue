@@ -1,4 +1,4 @@
-{% set icon, label, tone = status_of(conversation) %}
+{% set icon, label, tone = status_of(none if can_start else conversation) %}
 <div id="thread" hx-get="/ops/shipments/{{ awb }}/thread?state={{ conversation.state if conversation }}" hx-trigger="every 3s" hx-swap="outerHTML">
   <p><span class="chip {{ tone }}"><b aria-hidden="true">{{ icon }}</b> {{ label }}</span>
   {% if conversation and conversation.attention %}<strong>{{ ATTENTION.get(conversation.attention, conversation.attention) }}</strong>{% endif %}</p>

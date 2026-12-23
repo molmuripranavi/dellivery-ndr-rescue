@@ -16,6 +16,7 @@ class FakeTms:
         self.today = today
         self.shipments: dict[str, dict] = {}
         self.ndrs: dict[str, dict] = {}
+        self.earlier_ndrs: list[dict] = []
         self.seen_keys: dict[str, dict] = {}
         self.requests: list[tuple[str, str]] = []
         # Queue of faults for coming requests: "500", "429" or "lost" (applied, but no reply).
@@ -46,6 +47,19 @@ class FakeTms:
             "address": address, "next_attempt": None, "opted_out": False, "timeline": [], **extra,
         }  # fmt: skip
         return awb
+
+    def fail_again(self, awb="DLV1", at=None, keep_slot=False) -> None:
+        """The courier fails once more. The real sandbox cannot do this, so the shape is assumed:
+        a new open NDR, with the old slot either cleared or still showing."""
+        self.earlier_ndrs.append(self.ndrs[awb] | {"status": "closed"})
+        count = len(self.earlier_ndrs) + 1
+        at = at or f"{self.today + timedelta(days=1)}T12:00:00.000Z"
+        self.ndrs[awb] = self.ndrs[awb] | {
+            "ndr_id": f"N-{awb}-{count}", "status": "open", "attempted_at": at
+        }  # fmt: skip
+        self.shipments[awb]["status"] = "NDR"
+        if not keep_slot:
+            self.shipments[awb]["next_attempt"] = None
 
     def events(self, awb="DLV1") -> list[str]:
         return [entry["event"] for entry in self.shipments[awb]["timeline"]]
@@ -86,7 +100,8 @@ class FakeTms:
         if parts[1] == "ndr":
             params = request.url.params
             if awb := params.get("awb"):
-                rows = [self.ndrs[awb]] if awb in self.ndrs else []
+                rows = [row for row in self.earlier_ndrs if row["awb"] == awb]  # oldest first
+                rows += [self.ndrs[awb]] if awb in self.ndrs else []
                 return httpx2.Response(
                     200, json={"data": rows, "total": len(rows), "next_page": None}
                 )
@@ -124,6 +139,7 @@ class FakeTms:
                 return error(422, "BAD_DATE")
             shipment["next_attempt"] = {"date": body["date"], "slot": body["slot"]}
             shipment["status"] = event = "REATTEMPT_SCHEDULED"
+            self.ndrs[shipment["awb"]]["status"] = "closed"
         elif action == "address":
             shipment["address"], event = body, "ADDRESS_UPDATED"
         elif action == "payment-mode":
@@ -131,6 +147,7 @@ class FakeTms:
             shipment["payment_link"] = f"https://pay.dellivery.example/{shipment['awb']}"
         elif action == "rto":
             shipment["status"] = event = "RTO_CONFIRMED"
+            self.ndrs[shipment["awb"]]["status"] = "closed"
         else:
             shipment["opted_out"], event = True, "CUSTOMER_OPTED_OUT"
         shipment["timeline"].append({"event": event})

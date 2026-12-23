@@ -35,8 +35,8 @@ class Filters:
 def _latest_conversation():
     newest = (
         select(Conversation)
-        .ext(distinct_on(Conversation.shipment_id))
-        .order_by(Conversation.shipment_id, Conversation.created_at.desc())
+        .ext(distinct_on(Conversation.ndr_id))
+        .order_by(Conversation.ndr_id, Conversation.created_at.desc())
         .subquery()
     )
     return aliased(Conversation, newest)
@@ -47,7 +47,7 @@ def list_ndrs(session: Session, filters: Filters) -> tuple[list, int]:
     query: Select = (
         select(NdrEvent, Shipment.awb, latest)
         .join(Shipment, NdrEvent.shipment_id == Shipment.id)
-        .outerjoin(latest, latest.shipment_id == NdrEvent.shipment_id)
+        .outerjoin(latest, latest.ndr_id == NdrEvent.ndr_id)
     )
     match filters.view:
         case "attention":
@@ -79,7 +79,7 @@ def list_ndrs(session: Session, filters: Filters) -> tuple[list, int]:
 
 
 def metrics(session: Session) -> dict:
-    """Counts shipments, using the latest conversation for each, so retests do not inflate them."""
+    """Counts failed deliveries by their latest conversation, so retests do not inflate them."""
     latest = _latest_conversation()
 
     def count(*conditions):

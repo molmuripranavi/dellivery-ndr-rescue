@@ -23,7 +23,13 @@ def _load(session: Session, conversation_id: uuid.UUID) -> Conversation:
     conversation = session.get(Conversation, conversation_id)
     if conversation is None:
         raise HTTPException(404, "This chat link is not valid")
-    return conversation
+    if conversation.source == "eval":
+        return conversation
+    # If the parcel fails again, the link the customer already has opens the new conversation.
+    query = select(Conversation).where(
+        Conversation.shipment_id == conversation.shipment_id, Conversation.source != "eval"
+    )
+    return session.scalars(query.order_by(Conversation.created_at.desc()).limit(1)).one()
 
 
 def _context(session: Session, conversation: Conversation) -> dict:

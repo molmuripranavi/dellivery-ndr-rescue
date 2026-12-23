@@ -134,6 +134,8 @@ class Conversation(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     shipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shipments.id"), index=True)
+    # The failed delivery this conversation is about. A parcel can fail more than once.
+    ndr_id: Mapped[str] = mapped_column(String(64), index=True)
     state: Mapped[str] = mapped_column(String(32), default=ConversationState.OPEN)
     language: Mapped[str] = mapped_column(String(16), default="en")
     # Shipment details, the customer's answers so far, and the proposal awaiting a "yes".
@@ -183,10 +185,11 @@ class TmsWrite(Base):
     __tablename__ = "tms_writes"
     __table_args__ = (
         CheckConstraint(_one_of("status", WriteStatus), name="status_valid"),
-        # Never double-book: at most one live re-attempt per shipment, whatever the code does.
+        # Never double-book: one live re-attempt per failed delivery at most, always.
         Index(
             "uq_tms_writes_one_reattempt",
             "shipment_id",
+            "ndr_id",
             unique=True,
             postgresql_where=text("action = 'reattempt' AND status <> 'REJECTED'"),
         ),
@@ -195,6 +198,7 @@ class TmsWrite(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"), index=True)
     shipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shipments.id"))
+    ndr_id: Mapped[str] = mapped_column(String(64))
     action: Mapped[str] = mapped_column(String(32))
     payload: Mapped[dict] = mapped_column(EncryptedJSON)
     idempotency_key: Mapped[str] = mapped_column(String(128), unique=True)

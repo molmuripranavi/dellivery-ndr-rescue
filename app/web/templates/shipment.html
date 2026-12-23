@@ -7,8 +7,11 @@
 <div class="columns">
   <section class="card">
     {% include "_thread.html" %}
-    {% if not conversation %}
+    {% if can_start %}
+    {% if conversation %}<p class="notice">This parcel has failed again since the last conversation.</p>{% endif %}
     <form method="post" action="/ops/shipments/{{ awb }}/start"><button class="primary">Start conversation</button></form>
+    {% endif %}
+    {% if not conversation %}
     {% elif conversation.state == "OPTED_OUT" %}
     <p class="notice">This customer said STOP. No more messages can be sent.</p>
     {% elif conversation.state == "HUMAN_TAKEOVER" %}

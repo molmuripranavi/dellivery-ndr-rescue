@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable
 from datetime import date, datetime
 
-from sqlalchemy import func
+from sqlalchemy import func, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -44,6 +44,14 @@ _CITY_BY_PIN = {
 _TAMIL_NADU = {"Chennai", "Coimbatore"}
 
 
+WAITING_STATES = [
+    State.OPEN,
+    State.DIAGNOSING,
+    State.AWAITING_DETAILS,
+    State.AWAITING_CONFIRMATION,
+]
+
+
 class ContactNotAllowed(Exception):
     """The customer has asked us to stop messaging them."""
 
@@ -59,8 +67,23 @@ def start(
     if source != "eval" and session.get(OptOut, event.phone_hash):
         raise ContactNotAllowed
 
+    # Booking a slot closes the NDR. If one is open, any slot still shown is from before the parcel
+    # failed again, so it no longer counts.
+    slot = shipment.get("next_attempt")
+    used_slot = slot if ndr.get("status") == "open" else None
+    # This failure replaces any unanswered conversation about an earlier one.
+    session.execute(
+        update(Conversation)
+        .where(
+            Conversation.shipment_id == event.shipment_id,
+            Conversation.ndr_id != event.ndr_id,
+            Conversation.state.in_(WAITING_STATES),
+        )
+        .values(state=State.RESOLVED)
+    )
     conversation = Conversation(
         shipment_id=event.shipment_id,
+        ndr_id=event.ndr_id,
         source=source,
         tms_api_key=api_key,
         language=_first_language(ndr),
@@ -74,7 +97,8 @@ def start(
             "amount": shipment.get("cod_amount"),
             "payment_mode": shipment["payment_mode"],
             "address": shipment["address"],
-            "booked": shipment.get("next_attempt"),
+            "booked": None if used_slot else slot,
+            "used_slot": used_slot,
         },
     )
     session.add(conversation)
@@ -455,18 +479,22 @@ class _Turn:
             self.context["returned"] = True
             self._state(State.RESOLVED)
             return [self._say("already_rto")]
-        if action == "reattempt" and shipment.get("next_attempt"):
+        slot = shipment.get("next_attempt")
+        if action == "reattempt" and slot and slot != self.context.get("used_slot"):
             self.context.pop("proposal")
-            self.context["booked"] = shipment["next_attempt"]
+            self.context["booked"] = slot
             self._state(State.RESOLVED)
             return self._reattempt(date.fromisoformat(payload["date"]), payload["slot"])
+
+        if action == "reattempt" and writeback.booking_in_doubt(self.session, self.conversation):
+            return self._hand_off("CHANGE_REQUEST")
 
         self.context.pop("proposal")
         self._state(State.WRITING)
         try:
             write = writeback.prepare(self.session, self.conversation, action, payload)
         except IntegrityError:
-            # Another conversation already has a live re-attempt for this shipment.
+            # Another conversation already has a live re-attempt for this failed delivery.
             self.session.rollback()
             return self._hand_off("CHANGE_REQUEST")
         return self._send(write)

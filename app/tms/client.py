@@ -13,6 +13,7 @@ import logging
 import random
 import time
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any, Self
 
 import httpx2
@@ -80,7 +81,8 @@ class TmsClient:
         rows = self._request("GET", "/v1/ndr", params={"awb": awb})["data"]
         if not rows:
             raise TmsNotFound("NDR")
-        return rows[0]
+        # A parcel that fails again gets a new NDR. The latest failure is the one to solve.
+        return max(rows, key=lambda ndr: datetime.fromisoformat(ndr["attempted_at"]))
 
     def get_shipment(self, awb: str) -> dict[str, Any]:
         return self._request("GET", f"/v1/shipments/{awb}")

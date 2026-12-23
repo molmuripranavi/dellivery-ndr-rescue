@@ -21,6 +21,7 @@ def prepare(session: Session, conversation: Conversation, action: str, payload: 
         id=write_id,
         conversation_id=conversation.id,
         shipment_id=conversation.shipment_id,
+        ndr_id=conversation.ndr_id,
         action=action,
         payload=payload,
         idempotency_key=f"ndr-{write_id}",
@@ -63,6 +64,17 @@ def unfinished(session: Session, conversation: Conversation) -> list[TmsWrite]:
         .order_by(TmsWrite.created_at)
     )
     return list(session.scalars(query))
+
+
+def booking_in_doubt(session: Session, conversation: Conversation) -> bool:
+    """Is another conversation's booking for this shipment still unconfirmed?"""
+    query = select(TmsWrite.id).where(
+        TmsWrite.shipment_id == conversation.shipment_id,
+        TmsWrite.conversation_id != conversation.id,
+        TmsWrite.action == "reattempt",
+        TmsWrite.status.in_([WriteStatus.PENDING, WriteStatus.UNKNOWN]),
+    )
+    return session.scalar(query.limit(1)) is not None
 
 
 def shows_change(shipment: dict[str, Any], action: str, payload: dict[str, Any]) -> bool:

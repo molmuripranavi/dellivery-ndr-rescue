@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from datetime import timedelta
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -32,12 +32,9 @@ from app.tms.client import TmsError
 
 logger = logging.getLogger(__name__)
 
-WAITING = [
-    ConversationState.OPEN,
-    ConversationState.DIAGNOSING,
-    ConversationState.AWAITING_DETAILS,
-    ConversationState.AWAITING_CONFIRMATION,
-]
+WAITING = engine.WAITING_STATES
+_WITH_DESK = [ConversationState.NEEDS_REVIEW, ConversationState.HUMAN_TAKEOVER]
+_UNFINISHED = [WriteStatus.PENDING, WriteStatus.UNKNOWN]
 _TICK_SECONDS = 15
 _NEW_NDRS_EVERY = 60
 _FULL_SYNC_EVERY = 30 * 60
@@ -57,7 +54,7 @@ def retry_unfinished_writes() -> int:
             .where(
                 exists().where(
                     TmsWrite.conversation_id == Conversation.id,
-                    TmsWrite.status.in_([WriteStatus.PENDING, WriteStatus.UNKNOWN]),
+                    TmsWrite.status.in_(_UNFINISHED),
                     TmsWrite.updated_at < func.now() - timedelta(seconds=30),
                     TmsWrite.attempts < _MAX_WRITE_ATTEMPTS,
                 )
@@ -138,7 +135,14 @@ def contact_new_customers() -> int:
                 NdrEvent.source == "feed",
                 NdrEvent.status == "open",
                 NdrEvent.attempted_at > func.now() - window,
-                ~exists().where(Conversation.shipment_id == Shipment.id),
+                ~exists().where(Conversation.ndr_id == NdrEvent.ndr_id),
+                # If a person already has this shipment, or a change is uncertain, leave it to them.
+                ~exists().where(
+                    Conversation.shipment_id == Shipment.id, Conversation.state.in_(_WITH_DESK)
+                ),
+                ~exists().where(
+                    TmsWrite.shipment_id == Shipment.id, TmsWrite.status.in_(_UNFINISHED)
+                ),
                 ~exists().where(OptOut.phone_hash == NdrEvent.phone_hash),
             )
             .order_by(NdrEvent.attempted_at)
@@ -150,13 +154,23 @@ def contact_new_customers() -> int:
     return started
 
 
+def can_start(session: Session, shipment_id) -> bool:
+    """Is the latest failure open, with no conversation about it yet?"""
+    event = feed.latest_ndr(session, shipment_id)
+    if event is None or event.status != "open":
+        return False
+    query = select(Conversation.id).where(
+        Conversation.shipment_id == shipment_id,
+        or_(Conversation.ndr_id == event.ndr_id, Conversation.state == "OPTED_OUT"),
+    )
+    return session.scalar(query.limit(1)) is None
+
+
 def start_conversation(awb: str, source: str) -> bool:
-    """Start a conversation for one of our own NDRs. False if one exists or STOP applies."""
+    """Contact a customer about the latest failure. False if already done or STOP applies."""
     with one_at_a_time(awb), Session(get_engine()) as session:
-        already = session.scalar(
-            select(Conversation.id).join(Shipment).where(Shipment.awb == awb).limit(1)
-        )
-        if already:
+        shipment_id = session.scalar(select(Shipment.id).where(Shipment.awb == awb))
+        if not can_start(session, shipment_id):
             return False
         key = feed.own_key(session)
         with feed.connect(key) as tms:
