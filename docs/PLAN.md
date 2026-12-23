@@ -3,7 +3,8 @@
 Status on 23 December 2026:
 
 - **Working:** M1; the TMS client; both evaluation APIs; all five outcomes with safe write-back; STOP.
-- **Not built:** storing the NDR feed, reminder, AI model, WhatsApp and SMS. Deployment is
+- **Also working:** NDR feed, dashboard, reminder, human takeover, second failures.
+- **Not built:** AI model, WhatsApp and SMS. Deployment is
   configured (render.yaml) but not live.
 
 **Deadline: 26 December 2026, 11:59 PM IST.**
@@ -204,10 +205,11 @@ Secrets never go in chat, Git, screenshots or logs. `.env.example` holds names o
 
 ## 7. Deployment
 
-One Docker image runs as two services (web and worker) beside managed PostgreSQL. Any host that
-supports those three works; Render is the suggested start for a beginner. Use an always-on plan
-during judging, because a sleeping service could time out the evaluator. Migrations run before each
-release, and `/health/ready` checks the database.
+One free Render web service, with the background work running inside it, and a free Neon PostgreSQL
+database. Hosting costs nothing. The price is that the service sleeps after 15 minutes without
+visitors, so the first request after a pause can take about a minute. Migrations run when the
+container starts. `/health/live` checks the app and `/health/ready` also checks the database.
+See `docs/DEPLOY.md`.
 
 ## 8. Main risks
 

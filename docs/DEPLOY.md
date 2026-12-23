@@ -1,53 +1,107 @@
-# Deploying to Render
+# Deploying for free: Render + Neon
 
-`render.yaml` describes everything Render needs: the app, its PostgreSQL database and its settings.
-You never type a password or key. Render creates the database password and the encryption key.
+| What | Where | Plan | Cost |
+|---|---|---|---|
+| The app (one web service) | Render | Free | 0 |
+| The PostgreSQL database | Neon | Free | 0 |
 
-**Cost.** In December 2026, Render's site listed about $7 a month for this web service and about $6
-for this database, plus a small storage charge. Check the price Render shows before you confirm.
-Do not switch to the free web plan for judging: it sleeps after 15 minutes without traffic and takes
-about a minute to wake.
+Nothing else is created: no Render database, no Redis, no separate worker, no disk. According to
+their websites in December 2026, neither free plan needs a payment card. **If either site asks you to
+pay or choose a paid plan, stop.**
 
-## First deployment
+## If you already started the earlier, paid setup
 
-1. Sign up at <https://dashboard.render.com> with your GitHub account.
-2. Choose **New**, then **Blueprint**.
-3. Give Render access to the `dellivery-ndr-rescue` repository only, then select it.
-4. Check that it lists one web service and one database, and the price. Then apply it.
-5. Wait until the web service shows as live, and copy its address (`https://....onrender.com`).
+Do this first. In the Render dashboard, look for a database called `ndr-db` and a service called
+`dellivery-ndr-rescue`. Delete both from their **Settings** pages, and delete the old Blueprint.
+Changing `render.yaml` may not delete them for you. Check the **Billing** page afterwards.
 
-Button names may differ slightly from these.
+## Step 1: Create the database on Neon
 
-## Check it
+1. Sign up at <https://neon.com> and stay on the **Free** plan.
+2. Create a project:
+   - Name: `dellivery-ndr-rescue`
+   - Postgres version: **16** (the version our tests use)
+   - Region: **AWS Singapore**, to be close to the app
+   - Leave optional extras, such as Neon Auth, switched off.
+3. On the project page choose **Connect**.
+4. Switch **Connection pooling** off, then copy the connection string. It looks like
+   `postgresql://USER:PASSWORD@ep-something.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
 
-Open `https://YOUR-ADDRESS/health/ready`. It should show `{"status":"ok"}`. Then run a full test
-against the real TMS sandbox (it uses its own throwaway sandbox key):
+Copy only the part starting with `postgresql://`, without `psql` or quotes. If you forget to switch
+pooling off, the app corrects the address itself.
+
+**This string contains your database password.** Paste it only into Render. Do not put it in chat,
+GitHub, screenshots or a file in this project.
+
+## Step 2: Create the app on Render
+
+1. Sign in at <https://dashboard.render.com> with GitHub.
+2. Choose **New**, then **Blueprint**. Give access to `dellivery-ndr-rescue` only and select it.
+3. Render asks for `DATABASE_URL`. Paste the Neon connection string.
+4. Check the list before you confirm. It must show **one web service on the Free plan** and **no
+   database**. Then apply it.
+5. Wait until the service shows as live. The first build takes several minutes. The app creates its
+   own database tables when it starts.
+6. Copy the address (`https://....onrender.com`).
+
+If Render did not ask for `DATABASE_URL`: open the service, choose **Environment**, add `DATABASE_URL`
+with the Neon string, and save.
+
+## Step 3: Keep a private copy of the encryption key
+
+In the service's **Environment** tab, copy `PII_ENCRYPTION_KEY` into a password manager. If you ever
+delete and recreate the Render service, it gets a new key, and the data already in Neon can no longer
+be read. In that case, put the old key back, or start with a new Neon project.
+
+## Step 4: Check it
+
+1. `https://YOUR-ADDRESS/health/live` shows `{"status":"ok"}`: the app is running.
+2. `https://YOUR-ADDRESS/health/ready` shows `{"status":"ok"}`: the database works too.
+3. `https://YOUR-ADDRESS/ops` opens the dashboard. The password is `OPS_PASSWORD` in the
+   **Environment** tab. The delivery list takes a few minutes to fill the first time.
+4. Run the full test against the real TMS sandbox:
 
 ```bash
 uv run python scripts/live_check.py https://YOUR-ADDRESS
 ```
-
-## Open the dashboard
-
-Go to `https://YOUR-ADDRESS/ops`. The password is the `OPS_PASSWORD` value under the web service's
-**Environment** tab in Render. Any name works; it is recorded next to your actions. The list fills in
-about two to three minutes the first time.
 
 ## What to submit
 
 - `POST https://YOUR-ADDRESS/api/eval/conversations`
 - `POST https://YOUR-ADDRESS/api/eval/conversations/{id}/messages`
 
+## What free hosting means
+
+- **It sleeps.** After 15 minutes without visitors, Render stops the app. The next request wakes it and
+  waits about a minute. A judge's tool with a short time limit could give up on that first request.
+  Open `/health/ready` a few minutes before any planned demo, and tell the judges if you can.
+- **Automatic messages stop while it sleeps.** First messages, reminders and unfinished TMS changes
+  continue when it wakes. Deliveries that failed more than 30 minutes earlier are then not contacted
+  automatically; use **Start conversation**. The evaluation API is not affected.
+- **It is slower.** The free plan has a tenth of a processor.
+- **Monthly limits.** Render gives 750 hours a month, enough for one service. Neon gives 100 compute
+  hours, which is about 400 hours of the app being awake at Neon's smallest size. If Neon's limit is
+  used up, the database stops until the next billing period, and so does the app.
+
+A free monitoring site could visit `/health/live` every 10 minutes to stop the app sleeping. Use one
+only for the judging days: running all month needs about 186 Neon hours, more than the 100 you get.
+Check Render's current rules on this first.
+
+To protect the allowance, open **Compute** settings for your Neon project's branch and set the maximum
+size to **0.25 CU**, the smallest.
+
 ## Later updates
 
-Each push to `main` deploys automatically once the GitHub tests pass. Database changes are applied
-first; if they fail, the old version keeps running.
+Each push to `main` deploys once the GitHub tests pass. The app updates the database as it starts. If
+that fails, the new version does not start.
 
 ## If something goes wrong
 
 | Problem | What to check |
 |---|---|
-| Deploy fails at the pre-deploy step | The database may still be starting: deploy again |
-| `/health/ready` shows `unavailable` | The database is down or not migrated: see the service logs |
+| Log says `DATABASE_URL must be a PostgreSQL URL` | Paste it again, starting with `postgresql://`, without quotes |
+| Log says `password authentication failed` | Copy the string from Neon again, with the password shown |
+| `/health/live` works but `/health/ready` shows `unavailable` | Look at Neon: is the project active, and is its monthly allowance left? |
+| First request is very slow | The app was asleep; try again after a minute |
 | Evaluation API returns 401 | The TMS did not accept the `tms_api_key` in the request |
-| Evaluation API returns 503 | The TMS sandbox did not respond for 40 seconds, or its rate limit did not clear in 75: try again |
+| Evaluation API returns 503 | The TMS did not respond for 40 seconds, or its rate limit did not clear in 75: try again |

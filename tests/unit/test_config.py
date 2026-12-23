@@ -33,3 +33,26 @@ def test_production_refuses_the_example_encryption_key():
             pii_encryption_key="local-development-only-not-a-real-secret",
             _env_file=None,
         )
+
+
+def _url(value: str) -> str:
+    settings = Settings(database_url=value, pii_encryption_key="k" * 32, _env_file=None)
+    return settings.database_url.get_secret_value()
+
+
+def test_neon_pooled_address_becomes_direct():
+    pooled = (
+        "postgresql://u:p-pooler.x@ep-a-1-pooler.ap-southeast-1.aws.neon.tech/db?sslmode=require"
+    )
+    assert _url(f" {pooled}\n") == (
+        "postgresql+psycopg://u:p-pooler.x@ep-a-1.ap-southeast-1.aws.neon.tech/db?sslmode=require"
+    )
+
+
+@pytest.mark.parametrize("value", ["sqlite:///local.db", "psql 'postgresql://u:hunter2@h/db'"])
+def test_other_databases_are_refused_without_showing_the_value(value):
+    with pytest.raises(ValidationError) as error:
+        _url(value)
+    assert "must be a PostgreSQL URL" in str(error.value)
+    assert "hunter2" not in str(error.value)
+    assert "local.db" not in str(error.value)

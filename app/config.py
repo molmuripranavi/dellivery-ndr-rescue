@@ -8,7 +8,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        hide_input_in_errors=True,  # a mistyped password or key must not reach the logs
+    )
 
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
@@ -59,13 +63,23 @@ class Settings(BaseSettings):
     @classmethod
     def use_psycopg_driver(cls, value: SecretStr) -> SecretStr:
         """Hosts hand out postgres:// URLs; SQLAlchemy needs the driver named."""
-        url = value.get_secret_value()
+        url = value.get_secret_value().strip()
         for prefix in ("postgres://", "postgresql://"):
             if url.startswith(prefix):
                 url = "postgresql+psycopg://" + url.removeprefix(prefix)
         if not url.startswith("postgresql+psycopg://"):
             raise ValueError("DATABASE_URL must be a PostgreSQL URL")
-        return SecretStr(url)
+        return SecretStr(_without_neon_pooler(url))
+
+
+def _without_neon_pooler(url: str) -> str:
+    """Neon offers a pooled address by default, but its pooler does not support the session locks
+    that stop double bookings. The same address without "-pooler" connects directly."""
+    credentials, at, rest = url.rpartition("@")
+    host, slash, database = rest.partition("/")
+    if ".neon.tech" in host:
+        host = host.replace("-pooler.", ".", 1)
+    return credentials + at + host + slash + database
 
 
 @lru_cache

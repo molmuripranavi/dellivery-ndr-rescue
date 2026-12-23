@@ -32,7 +32,8 @@ def _create_engine() -> Engine:
         pool_timeout=60,
         pool_pre_ping=True,  # replace connections the server has dropped
         hide_parameters=True,  # keep customer data out of database error messages
-        connect_args={"connect_timeout": 5},
+        # A free Neon database sleeps when idle and needs a moment to wake.
+        connect_args={"connect_timeout": 15},
     )
 
 

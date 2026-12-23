@@ -1,30 +1,23 @@
-# Render Blueprint: creates the web service and database together. See docs/DEPLOY.md.
-# Both plans are paid, so the service never sleeps while judges are testing.
-databases:
-  - name: ndr-db
-    plan: 0.1c-256mb
-    region: singapore # closest Render region to India
-    postgresMajorVersion: "16"
-    ipAllowList: [] # reachable only from our own services
-
+# Render Blueprint for a zero-cost deployment. It creates ONE free web service and nothing else.
+# The database is a free Neon project, created separately. See docs/DEPLOY.md.
 services:
   - type: web
     name: dellivery-ndr-rescue
     runtime: docker
-    plan: 0.5c-512mb
-    region: singapore
+    plan: free
+    region: singapore # closest Render region to India
     branch: main
     autoDeployTrigger: checksPass # deploy only after the tests pass on GitHub
-    preDeployCommand: alembic upgrade head
-    healthCheckPath: /health/ready
+    # Database updates run when the container starts: pre-deploy commands need a paid plan.
+    # This check does not use the database, so a short Neon pause cannot restart the app.
+    healthCheckPath: /health/live
     envVars:
       - key: APP_ENV
         value: production
+      # Secret: Render asks you for it. Never write the real value in this file.
       - key: DATABASE_URL
-        fromDatabase:
-          name: ndr-db
-          property: connectionString
-      # Created once by Render. Do not change it: existing conversations would become unreadable.
+        sync: false
+      # Created once by Render. Keep a private copy: without it, data in Neon cannot be read.
       - key: PII_ENCRYPTION_KEY
         generateValue: true
       # Dashboard password: read it under the service's Environment tab after the first deploy.

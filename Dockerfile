@@ -2,7 +2,8 @@ FROM python:3.13-slim AS build
 WORKDIR /srv
 RUN pip install --no-cache-dir uv
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev
+# Compiling now, not at every start, matters on a free host with a tenth of a processor.
+RUN uv sync --locked --no-dev --compile-bytecode
 
 FROM python:3.13-slim
 WORKDIR /srv
@@ -12,7 +13,7 @@ COPY --from=build /srv/.venv .venv
 COPY alembic.ini ./
 COPY migrations migrations
 COPY app app
+RUN python -m compileall -q app migrations
 USER app
 EXPOSE 8000
-# Hosting platforms choose the port through $PORT.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["python", "-m", "app.start"]
