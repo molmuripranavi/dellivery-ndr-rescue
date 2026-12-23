@@ -1,0 +1,32 @@
+# Local development only: the database password here is not a secret.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ndr
+      POSTGRES_PASSWORD: ndr
+      POSTGRES_DB: ndr
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ndr -d ndr"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: .
+    command: alembic upgrade head
+    environment: &app-env
+      DATABASE_URL: postgresql://ndr:ndr@db:5432/ndr
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: .
+    environment: *app-env
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:
