@@ -18,7 +18,7 @@ from app.api import health
 from app.config import get_settings
 from app.db.crypto import keyed_hash
 from app.logging import configure_logging, request_id_var
-from app.web import WEB_FOLDER, chat, ops
+from app.web import WEB_FOLDER, chat, ops, welcome
 from app.worker import Worker
 
 logger = logging.getLogger(__name__)
@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
         https_only=settings.app_env == "production",
     )
     app.mount("/static", StaticFiles(directory=WEB_FOLDER / "static"), name="static")
+    app.include_router(welcome.router)
     app.include_router(health.router)
     app.include_router(eval_api.router)
     app.include_router(ops.router)

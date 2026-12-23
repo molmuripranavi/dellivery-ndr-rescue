@@ -45,3 +45,6 @@ button.primary { background: var(--accent); color: var(--on-accent); border-colo
   .list tr { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 6px 0; } .list td { border: 0; padding: 4px 14px; display: grid; grid-template-columns: 110px 1fr; } .list td::before { content: attr(data-label); color: var(--muted); font-size: .8125rem; } .list td > * { grid-column: 2; justify-self: start; }
   .menu form { right: auto; left: 0; }
 }
+.welcome { max-width: 720px; margin: 4vh auto; } .welcome h2 { margin-top: 28px; }
+.button { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; } .button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+pre { margin: 0 0 12px; padding: 12px; overflow-x: auto; background: var(--page); border: 1px solid var(--line); border-radius: 8px; font-size: .875rem; }

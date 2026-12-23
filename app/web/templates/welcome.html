@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Dellivery NDR Rescue{% endblock %}
+{% block content %}
+<section class="card welcome">
+  <h1>Dellivery NDR Rescue</h1>
+  <p>When a delivery fails, this agent chats with the customer in English, Hindi, Hinglish or Tamil, agrees what to do next, and records it in the courier's system (TMS).</p>
+  <div class="actions">
+    <a class="button primary" href="/ops">Open the operations dashboard</a>
+    <a class="button" href="/docs">API documentation</a>
+  </div>
+
+  <h2>What it can do</h2>
+  <ul>
+    <li>Book a new delivery slot, correct an address, switch to online payment, or arrange a return</li>
+    <li>Read every change back and wait for a yes before recording it</li>
+    <li>Stop messaging as soon as the customer says STOP</li>
+    <li>Hand the conversation to a person when needed</li>
+  </ul>
+
+  <h2>Evaluation API</h2>
+  <p>Start a conversation:</p>
+  <pre><code>POST /api/eval/conversations
+{"awb": "...", "tms_api_key": "..."}</code></pre>
+  <p>Send a customer message. The reply comes after any change is recorded in the TMS:</p>
+  <pre><code>POST /api/eval/conversations/{id}/messages
+{"text": "..."}</code></pre>
+  <p class="muted small">Service status: <a href="/health/ready">/health/ready</a></p>
+</section>
+{% endblock %}

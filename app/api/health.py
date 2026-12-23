@@ -12,6 +12,7 @@ router = APIRouter(prefix="/health", tags=["health"])
 logger = logging.getLogger(__name__)
 
 
+@router.head("/live", include_in_schema=False)  # many monitoring sites send HEAD requests
 @router.get("/live")
 def live() -> dict[str, str]:
     """The process is running."""
