@@ -1,6 +1,6 @@
 """Shared page setup and wording."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi.templating import Jinja2Templates
 
@@ -69,9 +69,27 @@ def tms_time(value: str) -> str:
     return india_time(datetime.fromisoformat(value))
 
 
+def day(value: date) -> str:
+    return f"{value.day} {value:%b %Y}"
+
+
+def percent(value: float | None) -> str:
+    """One decimal at most: 33.3%, 50%. Without data there is no percentage to show."""
+    return "Unavailable" if value is None else f"{value:.1f}".removesuffix(".0") + "%"
+
+
+def duration(minutes: float | None) -> str:
+    if minutes is None:
+        return "Unavailable"
+    if minutes < 1:
+        return "<1 min"
+    return f"{minutes:.0f} min" if minutes < 120 else f"{minutes / 60:.1f} h"
+
+
 pages = Jinja2Templates(directory=WEB_FOLDER / "templates")
 pages.env.filters["india_time"] = india_time
 pages.env.filters["clock"] = clock
+pages.env.filters |= {"day": day, "percent": percent, "duration": duration}
 pages.env.filters["tms_time"] = tms_time
 pages.env.globals.update(
     static=static,

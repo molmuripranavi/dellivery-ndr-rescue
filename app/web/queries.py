@@ -32,7 +32,7 @@ class Filters:
     page: int = 1
 
 
-def _latest_conversation():
+def latest_conversation():
     newest = (
         select(Conversation)
         .where(Conversation.source != "demo")
@@ -44,7 +44,7 @@ def _latest_conversation():
 
 
 def list_ndrs(session: Session, filters: Filters) -> tuple[list, int]:
-    latest = _latest_conversation()
+    latest = latest_conversation()
     query: Select = (
         select(NdrEvent, Shipment.awb, latest)
         .join(Shipment, NdrEvent.shipment_id == Shipment.id)
@@ -82,7 +82,7 @@ def list_ndrs(session: Session, filters: Filters) -> tuple[list, int]:
 
 def metrics(session: Session) -> dict:
     """Counts failed deliveries by their latest conversation, so retests do not inflate them."""
-    latest = _latest_conversation()
+    latest = latest_conversation()
 
     def count(*conditions):
         return func.count(case((or_(*conditions), 1)))
@@ -91,7 +91,8 @@ def metrics(session: Session) -> dict:
     replied = select(distinct(Message.conversation_id)).where(Message.sender == "CUSTOMER")
     row = session.execute(
         select(
-            func.count(latest.id).label("contacted"),
+            # A customer who said STOP earlier gets a conversation record but no message.
+            func.count(latest.last_message_at).label("contacted"),
             count(latest.id.in_(replied)).label("replied"),
             count(latest.outcome.is_not(None), latest.state == "RESOLVED").label("resolved"),
             count(latest.outcome == "RESCUED").label("rescued"),

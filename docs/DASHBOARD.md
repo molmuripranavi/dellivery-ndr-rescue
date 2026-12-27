@@ -27,6 +27,22 @@ Open `/ops` and sign in with the desk password.
 - **Cost per rescue:** messages sent x `MESSAGE_COST_INR`, divided by rescues. It is ₹0 now because
   our chat page is free and no AI model is used. It excludes hosting.
 
+## Analytics
+
+Open **Analytics** at the top of the dashboard. Every number is counted from the database when the
+page opens. Choose a period, or your own dates: they select deliveries by the day they *failed*, in
+India time, and every number on the page then describes those deliveries.
+
+- **Customers contacted:** failed deliveries with a conversation in which a message was sent.
+- **Resolved conversations:** rescued, returned, stopped by the customer, already settled, or closed
+  by staff.
+- **Rescue percentage:** rescued deliveries divided by customers contacted.
+- **Average time to resolution:** from the start of a conversation to its recorded result.
+  Conversations without a recorded result time, such as those staff closed by hand, are left out.
+- **Unavailable** or **–** means there is nothing to calculate from. It is not zero.
+
+Each failed delivery counts once, by its latest conversation. Website demo chats are left out.
+
 ## How it reaches customers
 
 Customers use our web chat page. WhatsApp and SMS are not connected, so in this version somebody has

@@ -3,3 +3,4 @@
 {% macro bubbles(messages) %}
 {% for message in messages %}<li class="{{ message.sender | lower }}"><p>{{ message.body }}</p><time>{% if message.sender == "HUMAN" %}Delivery team · {% endif %}{{ message.created_at | clock }}</time></li>{% endfor %}
 {% endmacro %}
+{% macro desk_tabs(current) %}<nav class="presets tabs" aria-label="Dashboard">{% for code, link, label in [("shipments", "/ops", "Shipments"), ("analytics", "/ops/analytics", "Analytics")] %}<a href="{{ link }}"{% if code == current %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endmacro %}

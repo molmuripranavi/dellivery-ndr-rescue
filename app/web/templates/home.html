@@ -4,6 +4,7 @@
 {% block content %}
 <div class="heading">
   <div><h1>Failed deliveries</h1><p class="muted"><span class="chip info">Sandbox data</span> Test deliveries from the TMS sandbox, not real customers.</p></div>
+  {{ ui.desk_tabs("shipments") }}
   <details class="menu">
     <summary class="button">{{ ui.icon("box") }} Add a test delivery</summary>
     <form method="post" action="/ops/test-ndr" class="card">
