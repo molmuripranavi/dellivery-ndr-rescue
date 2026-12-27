@@ -2,6 +2,8 @@ import re
 
 import pytest
 
+from app.web import WEB_FOLDER
+
 
 def links_on(page) -> set[str]:
     return set(re.findall(r'<a [^>]*href="([^"]+)"', page.text))
@@ -32,6 +34,15 @@ def test_public_pages_only_use_files_we_serve(client, path):
         assert f'id="{name}"' in icons, name
     assert not re.search(r"<style|<script>| style=| onclick=", page.text)
     assert "http://" not in page.text.replace("http://testserver", "")
+
+
+def test_chat_forms_wait_until_the_page_is_ready():
+    """Sent too early, a form would reload the page and put the customer's words in the address."""
+    for name in ("demo.html", "chat.html"):
+        page = (WEB_FOLDER / "templates" / name).read_text()
+        form = re.search(r"<form [^>]*hx-post.*?</form>", page, re.S).group()
+        assert re.search(r"<button [^>]*data-ready disabled", form), name
+    assert "/static/ready.js" in (WEB_FOLDER / "templates" / "base.html").read_text()
 
 
 def test_home_page_content(client):

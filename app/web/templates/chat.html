@@ -8,7 +8,7 @@
   <div class="chat-foot">
     <form class="compose" hx-post="/chat/{{ conversation.id }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="find button">
       <label><span class="hidden">Message</span>{% include "_chat_input.html" %}</label>
-      <button class="primary round" aria-label="Send">{{ ui.icon("send") }}</button>
+      <button class="primary round" aria-label="Send" data-ready disabled>{{ ui.icon("send") }}</button>
     </form>
   </div>
 </section>
