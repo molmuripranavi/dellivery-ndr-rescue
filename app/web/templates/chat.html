@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Your Dellivery order{% endblock %}
+{% block body_class %}customer{% endblock %}
 {% block content %}
-<section class="card chat">
-  <h1>Your Dellivery order</h1>
+<section class="phone">
+  <div class="chat-head"><span class="avatar">{{ ui.icon("truck") }}</span><div><h1>Your Dellivery order</h1><span>Reply STOP to stop messages</span></div></div>
   {% include "_chat.html" %}
-  <form class="compose" hx-post="/chat/{{ conversation.id }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="find button">
-    <label><span class="hidden">Message</span>{% include "_chat_input.html" %}</label>
-    <button class="primary">Send</button>
-  </form>
+  <div class="chat-foot">
+    <form class="compose" hx-post="/chat/{{ conversation.id }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="find button">
+      <label><span class="hidden">Message</span>{% include "_chat_input.html" %}</label>
+      <button class="primary round" aria-label="Send">{{ ui.icon("send") }}</button>
+    </form>
+  </div>
 </section>
 {% endblock %}

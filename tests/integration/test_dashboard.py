@@ -80,6 +80,10 @@ def test_list_filters_and_metrics(desk, chat, tms):
     page = desk.get("/ops").text
     assert tile(page, "Rescued") == "1"
     assert tile(page, "Contacted") == "3"
+    assert tile(page, "Total NDR shipments") == "3"
+    assert tile(page, "Resolved") == "1"
+    assert tile(page, "Pending") == "2"
+    assert "Sandbox data" in page
     assert tile(page, "Needs attention") == "1"
     assert tile(page, "Cost per rescue") == "₹0.00"
     assert "33% of contacted" in page

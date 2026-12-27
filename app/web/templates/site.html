@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block head %}
+  <meta name="description" content="A delivery recovery agent that talks to customers in English, Hindi, Hinglish and Tamil after a failed delivery.">
+  <script src="/static/site.js" defer></script>
+{% endblock %}
+{% block body_class %}site{% endblock %}
+{% block header %}
+<header class="bar">
+  <div class="wide">
+    {{ ui.brand() }}
+    <button class="menu-button" aria-expanded="false" aria-controls="menu" hidden>{{ ui.icon("menu") }}<span class="hidden">Menu</span></button>
+    <nav id="menu" aria-label="Main">
+      <a href="/"{% if here == "home" %} aria-current="page"{% endif %}>Home</a>
+      <a href="/#how">How It Works</a>
+      <a href="/#features">Features</a>
+      <a href="/demo"{% if here == "demo" %} aria-current="page"{% endif %}>Live Demo</a>
+      <a class="button" href="/ops">Operations Dashboard</a>
+    </nav>
+  </div>
+</header>
+{% endblock %}
+{% block footer %}
+<footer class="foot">
+  <div class="wide">
+    <div>{{ ui.brand() }}<p>Built for the India AI Open Round 2 challenge. All deliveries on this site are test records from the TMS sandbox.</p></div>
+    <nav aria-label="Footer"><a href="/demo">Live Demo</a><a href="/ops">Operations Dashboard</a><a href="/docs">API documentation</a><a href="/health/ready">Service status</a></nav>
+  </div>
+</footer>
+{% endblock %}

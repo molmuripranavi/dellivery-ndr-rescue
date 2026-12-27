@@ -1,4 +1,4 @@
-"""The public "Try it" chat on the home page.
+"""The public live demo page.
 
 It runs the same agent as the evaluation API, on made-up deliveries in a sandbox tenant of its own.
 Demo chats are left out of the dashboard, and limits keep visitors from slowing the real service.
@@ -21,7 +21,7 @@ from app.db.session import get_session
 from app.tms import feed
 from app.tms.client import TmsClient, TmsError
 from app.web.ops import same_site
-from app.web.pages import LANGUAGES, REASONS, pages
+from app.web.pages import ACTIONS, LANGUAGES, REASONS, pages
 
 router = APIRouter(prefix="/demo", include_in_schema=False, dependencies=[Depends(same_site)])
 Database = Annotated[Session, Depends(get_session)]
@@ -52,6 +52,15 @@ SUGGESTIONS = {
 ADDRESS_SUGGESTION = "Flat 22, MG Road, near City Mall, "  # then a PIN code the TMS serves
 
 
+SCENARIOS = [
+    ("CUSTOMER_NOT_REACHABLE", "I was not home", "Ask for another day or time"),
+    ("ADDRESS_ISSUE", "The address was wrong", "Send the correct address"),
+    ("COD_NOT_READY", "I had no cash ready", "Switch to online payment"),
+    ("CUSTOMER_REFUSED", "I refused the parcel", "Send it back, or change your mind"),
+    ("FUTURE_DELIVERY_REQUESTED", "I asked for another day", "Choose the new slot"),
+]
+
+
 def _show(request: Request, part: str, **context) -> HTMLResponse:
     return pages.TemplateResponse(request, part, context)
 
@@ -63,13 +72,51 @@ def _timeline(tms: TmsClient, awb: str) -> dict | None:
         return None
 
 
+def _progress(conversation: Conversation, writes: list[TmsWrite]) -> list[tuple[str, str, str]]:
+    """The five steps as they really stand: title, detail, and done, now, next or bad."""
+    proposal = conversation.context.get("proposal")
+    last = writes[-1] if writes else None
+    change = proposal["action"] if proposal else last.action if last else None
+    chosen = (
+        "Customer chooses an action",
+        ACTIONS[change] if change else "",
+        "done" if change else "now",
+    )
+    if proposal:
+        confirmed, saved = ("Waiting for a yes", "now"), ("", "next")
+    elif last is None:
+        confirmed, saved = ("", "next"), ("", "next")
+    else:
+        confirmed = ("Not needed for STOP" if change == "opt-out" else "", "done")
+        saved = {
+            "CONFIRMED": ("Confirmed by the TMS", "done"),
+            "REJECTED": ("The TMS refused this change", "bad"),
+        }.get(last.status, ("Not confirmed by the TMS yet", "now"))
+    reason = REASONS.get(conversation.context["reason_code"], "")
+    return [
+        ("NDR detected", reason, "done"),
+        ("AI contacts customer", LANGUAGES.get(conversation.language, ""), "done"),
+        chosen,
+        ("AI confirms the action", *confirmed),
+        ("TMS gets updated", *saved),
+    ]
+
+
 def _chat(session: Session, conversation: Conversation) -> dict:
     query = select(Message).where(Message.conversation_id == conversation.id).order_by(Message.id)
     suggestions = SUGGESTIONS.get(conversation.language, SUGGESTIONS["en"])
     if conversation.context.get("collecting") in ("address", "line1"):
         pincode = conversation.context["address"]["pincode"]
         suggestions = [ADDRESS_SUGGESTION + pincode, *suggestions[-2:]]
+    writes = session.scalars(
+        select(TmsWrite)
+        .where(TmsWrite.conversation_id == conversation.id)
+        .order_by(TmsWrite.created_at)
+    ).all()
+    proposal = conversation.context.get("proposal")
     return {
+        "progress": _progress(conversation, writes),
+        "pending": f"The change ({ACTIONS[proposal['action']].lower()})" if proposal else None,
         "conversation": conversation,
         "messages": session.scalars(query).all(),
         "suggestions": suggestions,
@@ -87,6 +134,11 @@ def _too_busy(session: Session) -> bool:
         )
     ).one()
     return minute >= STARTS_PER_MINUTE or day >= STARTS_PER_DAY
+
+
+@router.get("")
+def page(request: Request) -> HTMLResponse:
+    return _show(request, "demo.html", scenarios=SCENARIOS)
 
 
 @router.post("")

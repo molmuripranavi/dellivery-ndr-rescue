@@ -60,13 +60,20 @@ def india_time(value: datetime | None) -> str:
     return value.astimezone(INDIA).strftime("%d %b, %H:%M") if value else ""
 
 
+def clock(value: datetime) -> str:
+    return value.astimezone(INDIA).strftime("%H:%M")
+
+
 def tms_time(value: str) -> str:
     return india_time(datetime.fromisoformat(value))
 
 
 pages = Jinja2Templates(directory=WEB_FOLDER / "templates")
 pages.env.filters["india_time"] = india_time
+pages.env.filters["clock"] = clock
 pages.env.filters["tms_time"] = tms_time
 pages.env.globals.update(
     REASONS=REASONS, LANGUAGES=LANGUAGES, ATTENTION=ATTENTION, ACTIONS=ACTIONS, status_of=status_of
 )
+# Icons, the logo and chat bubbles, available in every page.
+pages.env.globals["ui"] = pages.env.get_template("_ui.html").module

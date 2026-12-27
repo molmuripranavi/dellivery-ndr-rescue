@@ -1,16 +1,21 @@
 {% macro query(page) %}/ops?{{ {"view": filters.view, "reason": filters.reason, "language": filters.language, "q": filters.q, "page": page} | urlencode }}{% endmacro %}
 <div id="live" hx-get="{{ query(filters.page) }}" hx-trigger="every 10s" hx-target="#live" hx-swap="outerHTML">
-  <dl class="tiles">
-    <div class="tile lead"><dt>Rescued</dt><dd>{{ metrics.rescued }}</dd><p>{{ metrics.rescue_rate }} of contacted</p></div>
-    <div class="tile"><dt>Needs attention</dt><dd>{{ metrics.attention }}</dd><p>waiting for the desk</p></div>
-    <div class="tile"><dt>Contacted</dt><dd>{{ metrics.contacted }}</dd><p>{{ metrics.reply_rate }} replied</p></div>
+  <dl class="tiles main">
+    <div class="tile">{{ ui.icon("box") }}<dt>Total NDR shipments</dt><dd>{{ "{:,}".format(metrics.total) }}</dd><p>{{ "{:,}".format(metrics.open) }} open in the TMS</p></div>
+    <div class="tile">{{ ui.icon("chat") }}<dt>Contacted</dt><dd>{{ "{:,}".format(metrics.contacted) }}</dd><p>{{ metrics.reply_rate }} replied</p></div>
+    <div class="tile">{{ ui.icon("check") }}<dt>Resolved</dt><dd>{{ "{:,}".format(metrics.resolved) }}</dd><p>conversations finished</p></div>
+    <div class="tile lead">{{ ui.icon("truck") }}<dt>Rescued</dt><dd>{{ "{:,}".format(metrics.rescued) }}</dd><p>{{ metrics.rescue_rate }} of contacted</p></div>
+    <div class="tile">{{ ui.icon("hourglass") }}<dt>Pending</dt><dd>{{ "{:,}".format(metrics.pending) }}</dd><p>open and not settled yet</p></div>
+  </dl>
+  <dl class="tiles minor">
+    <div class="tile{% if metrics.attention %} serious{% endif %}"><dt>Needs attention</dt><dd>{{ metrics.attention }}</dd><p>waiting for the desk</p></div>
     <div class="tile"><dt>Returned</dt><dd>{{ metrics.returned }}</dd><p>confirmed by the customer</p></div>
     <div class="tile"><dt>Median time to resolve</dt><dd>{% if metrics.median_minutes is none %}–{% elif metrics.median_minutes < 1 %}&lt;1 min{% elif metrics.median_minutes < 120 %}{{ metrics.median_minutes | round | int }} min{% else %}{{ (metrics.median_minutes / 60) | round(1) }} h{% endif %}</dd><p>target: under 2 hours</p></div>
-    <div class="tile"><dt>Cost per rescue</dt><dd>{{ metrics.cost_per_rescue }}</dd><p>{{ metrics.messages_per_rescue }} messages, excluding hosting. Target: under ₹10</p></div>
+    <div class="tile"><dt>Cost per rescue</dt><dd>{{ metrics.cost_per_rescue }}</dd><p>{% if metrics.rescued %}{{ metrics.messages_per_rescue }} messages, excluding hosting. {% endif %}Target: under ₹10</p></div>
   </dl>
-  <p class="muted small">{{ "{:,}".format(total) }} match these filters · {{ "{:,}".format(metrics.open) }} open in the TMS · updates every 10 seconds. A rescue is a new delivery slot confirmed by the TMS.</p>
+  <p class="muted small">{{ "{:,}".format(total) }} match these filters · {{ "{:,}".format(metrics.open) }} open in the TMS · updates every 10 seconds. A rescue is a new delivery slot confirmed by the TMS. Website demo chats are not included.</p>
   {% if rows %}
-  <table class="list">
+  <div class="table-card"><table class="list">
     <thead><tr><th>Shipment</th><th>Status</th><th>Reason</th><th>City</th><th>Language</th><th>Failed at</th><th>Last message</th></tr></thead>
     <tbody>
     {% for event, awb, conversation in rows %}
@@ -26,7 +31,7 @@
       </tr>
     {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   <nav class="pages" aria-label="Pages">
     {% if filters.page > 1 %}<a href="{{ query(filters.page - 1) }}">← Previous</a>{% endif %}
     <span class="muted">Page {{ filters.page }} of {{ last_page }}</span>

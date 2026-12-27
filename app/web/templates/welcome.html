@@ -1,56 +1,107 @@
-{% extends "base.html" %}
-{% block title %}Dellivery NDR Rescue{% endblock %}
-{% block head %}
-  <meta name="description" content="A delivery agent that talks to customers in English, Hindi, Hinglish and Tamil after a failed delivery.">
-  <script src="/static/demo.js" defer></script>
-{% endblock %}
-{% block header %}
-<header class="bar site">
-  <a class="brand" href="/">Dellivery NDR Rescue</a>
-  <nav aria-label="Main"><a href="#how">How it works</a><a href="/docs">API</a><a href="/ops">Desk sign-in</a></nav>
-</header>
-{% endblock %}
+{% extends "site.html" %}
+{% set here = "home" %}
+{% block title %}Dellivery NDR Rescue: turn failed deliveries into successful deliveries{% endblock %}
 {% block content %}
-<div class="home">
-  <section class="hero">
-    <div class="intro">
-      <h1>A missed delivery, sorted out in one short chat</h1>
-      <p class="lead">When a courier cannot deliver a parcel, our agent messages the customer in English, Hindi, Hinglish or Tamil. It agrees what to do next and saves it in the courier's system.</p>
-      <p class="notice"><strong>Judges:</strong> the site is awake now, so you can start testing. It sleeps after 15 minutes without visitors. After a pause, open this page again and wait for it to load before sending API requests. The first request to a sleeping site can fail with a 502 error.</p>
+<section class="hero">
+  <div class="wide">
+    <div class="pitch">
+      <h1>Turn Failed Deliveries Into Successful Deliveries.</h1>
+      <p class="lead">An AI-powered delivery recovery agent that talks to customers, resolves delivery failures and updates your courier system automatically.</p>
+      <div class="actions">
+        <a class="button primary big" href="/demo">Try Live Demo {{ ui.icon("arrow") }}</a>
+        <a class="button big" href="/ops">Explore Dashboard</a>
+      </div>
+      <p class="muted small">The demo needs no sign-in. The dashboard needs the desk password.</p>
     </div>
-    <div class="card try">{% include "_demo_start.html" %}</div>
-    <section id="record" class="record"></section>
-  </section>
+    <figure class="scene">
+      <svg class="route" viewBox="0 0 560 520" aria-hidden="true">
+        <path class="road" d="M-10 440 C 90 440 70 300 180 300 S 260 110 390 120 S 470 40 580 50"/>
+        <path class="trip" d="M-10 440 C 90 440 70 300 180 300 S 260 110 390 120 S 470 40 580 50"/>
+        <circle cx="62" cy="410" r="7"/><circle cx="514" cy="63" r="7"/>
+      </svg>
+      <div class="phone">
+        <div class="chat-head"><span class="avatar">{{ ui.icon("truck") }}</span><div><strong>Dellivery assistant</strong><span>Hinglish</span></div></div>
+        <ol class="thread mine">
+          <li class="agent"><p>Hamara courier aap tak nahi pahunch saka. Kya aapko order chahiye?</p></li>
+          <li class="customer"><p>Haan, kal shaam ko bhej do</p></li>
+          <li class="agent"><p>Kya main Monday 28 December, shaam ki delivery request karun? Confirm karne ke liye Haan likhein.</p></li>
+          <li class="customer"><p>Haan</p></li>
+        </ol>
+      </div>
+      <div class="float failed">{{ ui.icon("alert") }}<div><strong>Delivery failed</strong><span>Customer not reachable</span></div></div>
+      <div class="float saved">{{ ui.icon("check") }}<div><strong>Delivery slot saved</strong><span>Confirmed by the TMS</span></div></div>
+      <figcaption>Example conversation</figcaption>
+    </figure>
+  </div>
+</section>
 
-  <section id="how">
-    <h2>What customers say, and what happens</h2>
-    <table class="list says">
-      <thead><tr><th>The customer writes</th><th>The agent</th><th>Saved in the courier's system</th></tr></thead>
-      <tbody>
-        <tr><td data-label="Customer"><q>Please come tomorrow evening</q></td><td data-label="Agent"><span>Reads back the day and time, and waits for a yes</span></td><td data-label="Saved"><span>New delivery slot</span></td></tr>
-        <tr><td data-label="Customer"><q lang="hi">मेरे पास कैश नहीं था</q></td><td data-label="Agent"><span>Offers to switch to online payment</span></td><td data-label="Saved"><span>Payment link sent</span></td></tr>
-        <tr><td data-label="Customer"><q>Address galat hai bhai</q></td><td data-label="Agent"><span>Collects the correct address and checks the PIN code</span></td><td data-label="Saved"><span>Corrected address</span></td></tr>
-        <tr><td data-label="Customer"><q lang="ta">எனக்கு வேண்டாம்</q></td><td data-label="Agent"><span>Confirms that the order should go back</span></td><td data-label="Saved"><span>Return to seller</span></td></tr>
-        <tr><td data-label="Customer"><q>STOP</q></td><td data-label="Agent"><span>Stops at once, without asking why</span></td><td data-label="Saved"><span>Opted out</span></td></tr>
-      </tbody>
-    </table>
-  </section>
+<section class="impact" aria-labelledby="impact">
+  <div class="wide">
+    <h2 id="impact">One agent, from the failed attempt to the updated record</h2>
+    <div class="trio">
+      <div><p class="number">5</p><h3>Failed delivery recovery</h3><p>Five ways to settle a failed delivery: a new slot, a corrected address, online payment, a return, or no more messages.</p></div>
+      <div><p class="number">4</p><h3>Multilingual AI conversations</h3><p>English, Hindi, Hinglish and Tamil. The agent follows the language the customer writes in.</p></div>
+      <div><p class="number">1</p><h3>Automated TMS updates</h3><p>One live booking per failed delivery, enforced by the database. Each change is sent to the TMS once the customer says yes.</p></div>
+    </div>
+    <p class="evidence">{{ ui.icon("shield") }}<span><strong>279 of 279</strong> scored sample conversations from the challenge ended with the right result in our own offline test, which uses a stand-in for the TMS. The other 21 samples have no customer reply and are tested separately.</span></p>
+  </div>
+</section>
 
-  <section class="promises">
-    <div><h2>Nothing changes without a yes</h2><p>Apart from STOP, every change is read back first. One failed delivery can never be booked twice.</p></div>
-    <div><h2>Private by default</h2><p>Messages and addresses are encrypted. Logs never contain them, and phone numbers stay hidden from staff until needed.</p></div>
-    <div><h2>People stay in charge</h2><p>The desk sees who needs help, takes over a chat, and hands it back. The agent never promises refunds or discounts.</p></div>
-  </section>
+<section id="how" class="how">
+  <div class="wide">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><span>1</span><h3>NDR detected</h3><p>The courier reports a failed delivery in the TMS.</p></li>
+      <li><span>2</span><h3>AI contacts customer</h3><p>The agent opens a chat about what went wrong.</p></li>
+      <li><span>3</span><h3>Customer chooses an action</h3><p>They reply in their own words.</p></li>
+      <li><span>4</span><h3>AI confirms the action</h3><p>The change is read back, and the agent waits for a yes.</p></li>
+      <li><span>5</span><h3>TMS gets updated</h3><p>The customer is told it is done only after the TMS confirms.</p></li>
+    </ol>
+  </div>
+</section>
 
-  <section class="card" id="api">
-    <h2>Evaluation API</h2>
-    <p>Start a conversation:</p>
-    <pre><code>POST /api/eval/conversations
-{"awb": "...", "tms_api_key": "..."}</code></pre>
-    <p>Send a customer message. The reply comes after any change is recorded in the TMS:</p>
-    <pre><code>POST /api/eval/conversations/{id}/messages
+<section id="features" class="features">
+  <div class="wide">
+    <h2>Features</h2>
+    <div class="bento">
+      <article class="wide-card">
+        <div>{{ ui.icon("globe") }}<h3>Multilingual conversations</h3><p>Customers write the way they normally do, mixed languages included.</p></div>
+        <ul class="samples"><li>Please come tomorrow evening</li><li lang="hi">मेरे पास कैश नहीं था</li><li>Address galat hai bhai</li><li lang="ta">நாளை மாலை வாருங்கள்</li></ul>
+      </article>
+      <article>{{ ui.icon("calendar") }}<h3>Smart delivery rescheduling</h3><p>Understands days and times, and offers only dates the courier allows: up to 3 days ahead, never Sundays.</p></article>
+      <article>{{ ui.icon("pin") }}<h3>Address correction</h3><p>Collects missing details and checks with the TMS that the PIN code is served.</p></article>
+      <article>{{ ui.icon("card") }}<h3>Payment assistance</h3><p>No cash ready? The agent switches the order to online payment and shares the TMS payment link.</p></article>
+      <article>{{ ui.icon("stop") }}<h3>STOP opt-out</h3><p>One word ends the messages at once, and the opt-out is sent to the TMS.</p></article>
+      <article>{{ ui.icon("person") }}<h3>Human takeover</h3><p>Staff can take over a chat, reply, and hand it back to the agent.</p></article>
+      <article class="wide-card">
+        <div>{{ ui.icon("timeline") }}<h3>Shipment timeline</h3><p>See what the TMS itself has recorded, next to the conversation that caused it.</p></div>
+        <ol class="timeline mini"><li><strong>Delivery failed</strong><span class="sub">Address issue</span></li><li><strong>Address updated</strong><span class="sub">Confirmed by the customer</span></li><li><strong>Reattempt scheduled</strong><span class="sub">Tomorrow, evening</span></li></ol>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="facts-band">
+  <div class="wide">
+    <div>
+      <h2>What runs behind the chat</h2>
+      <p>This version understands messages with language rules on our own server, so customer messages are not sent to an outside AI model. WhatsApp and SMS are not connected: customers use a web chat page.</p>
+      <p>Message text, street addresses and phone numbers are encrypted in the database. Staff see phone numbers masked, and showing one is recorded.</p>
+    </div>
+    <div id="judges" class="judges">
+      <h2>For judges</h2>
+      <p>The site runs on free hosting and sleeps after 15 minutes without visitors. After a pause, open this page and wait for it to load before sending API requests. The first request to a sleeping site can fail with a 502 error.</p>
+      <pre tabindex="0"><code>POST /api/eval/conversations
+{"awb": "...", "tms_api_key": "..."}
+
+POST /api/eval/conversations/{id}/messages
 {"text": "..."}</code></pre>
-    <p class="muted small">Service status: <a href="/health/ready">/health/ready</a></p>
-  </section>
-</div>
+      <p><a href="/docs">API documentation</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wide"><h2>See it settle a failed delivery</h2><a class="button primary big" href="/demo">Try Live Demo {{ ui.icon("arrow") }}</a></div>
+</section>
 {% endblock %}

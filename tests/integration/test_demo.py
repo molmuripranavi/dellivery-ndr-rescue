@@ -104,3 +104,26 @@ def test_uses_its_own_sandbox_tenant(visitor):
     with get_engine().connect() as connection:
         names = connection.scalars(text("SELECT name FROM stored_secrets")).all()
     assert names == ["demo_tms_api_key"]
+
+
+def test_status_follows_the_real_state(visitor, tms):
+    def marks(page):
+        return re.findall(r'<li class="(done|now|next|bad)">', page.text)
+
+    say = visitor()
+    assert marks(say.page) == ["done", "done", "now", "next", "next"]
+    page = say(SUGGESTIONS["en"][0])
+    assert marks(page) == ["done", "done", "done", "now", "next"]
+    assert "Waiting for your yes" in page.text and "has not been saved yet" in page.text
+    page = say("Yes")
+    assert marks(page) == ["done"] * 5
+    assert "Confirmed by the TMS" in page.text and "Waiting for your yes" not in page.text
+
+
+def test_a_failed_save_is_never_shown_as_saved(visitor, tms):
+    say = visitor()
+    say(SUGGESTIONS["en"][0])
+    tms.faults = ["500"] * 100
+    page = say("Yes")
+    assert tms.events(list(tms.shipments)[-1]) == []
+    assert "Confirmed by the TMS" not in page.text
