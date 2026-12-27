@@ -1,4 +1,4 @@
-"""The public page at the bare address. It uses no database and shows no customer data."""
+"""The public page at the bare address. Loading it uses no database and shows no customer data."""
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse

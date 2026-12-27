@@ -12,6 +12,12 @@ visitors.
 `GET https://dellivery-ndr-rescue-1aj4.onrender.com/health/ready` until it returns 200, with up to
 two minutes of retries, then start.
 
+## Quickest look
+
+The home page has a live chat: choose a delivery problem and a language, and talk to the agent. It uses
+made-up deliveries in the real TMS sandbox and shows what was saved there. Demo chats are not counted on
+the dashboard.
+
 ## Evaluation API
 
 Start a conversation, using your own TMS sandbox key:

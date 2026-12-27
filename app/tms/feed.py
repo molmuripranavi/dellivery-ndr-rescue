@@ -2,6 +2,7 @@
 
 import logging
 import time
+from collections.abc import Callable
 from datetime import datetime
 
 from sqlalchemy import select, update
@@ -28,15 +29,18 @@ def own_key(session: Session) -> str:
     """The key for our own NDR list, creating a sandbox tenant the first time if needed."""
     if configured := get_settings().tms_api_key:
         return configured.get_secret_value()
-    if stored := session.get(StoredSecret, "tms_api_key"):
+    return sandbox_key(session, "tms_api_key", connect)
+
+
+def sandbox_key(session: Session, name: str, connect: Callable[[str], TmsClient]) -> str:
+    """The key of a sandbox tenant we created earlier under this name, or of a new one."""
+    if stored := session.get(StoredSecret, name):
         return stored.value
     with connect("") as tms:
         key = tms.create_tenant()
-    session.execute(
-        insert(StoredSecret).values(name="tms_api_key", value=key).on_conflict_do_nothing()
-    )
+    session.execute(insert(StoredSecret).values(name=name, value=key).on_conflict_do_nothing())
     session.commit()
-    return session.get(StoredSecret, "tms_api_key", populate_existing=True).value
+    return session.get(StoredSecret, name, populate_existing=True).value
 
 
 def store_ndr(session: Session, ndr: dict, source: str) -> NdrEvent:

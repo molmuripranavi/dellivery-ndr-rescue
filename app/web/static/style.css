@@ -48,3 +48,13 @@ button.primary { background: var(--accent); color: var(--on-accent); border-colo
 .welcome { max-width: 720px; margin: 4vh auto; } .welcome h2 { margin-top: 28px; }
 .button { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; } .button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 pre { margin: 0 0 12px; padding: 12px; overflow-x: auto; background: var(--page); border: 1px solid var(--line); border-radius: 8px; font-size: .875rem; }
+.site nav { display: flex; flex-wrap: wrap; gap: 4px 18px; } .home > section { margin-bottom: 40px; } .home h2 { font-size: 1.2rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px 48px; align-items: start; padding-top: 24px; }
+.hero h1 { font-size: clamp(1.9rem, 4.2vw, 3rem); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; margin-bottom: 16px; } .hero .lead { font-size: 1.15rem; max-width: 34em; } .hero .notice { font-size: .9rem; } .hero .card { margin: 0; padding: 20px; }
+.demo .heading { align-items: baseline; } .demo .thread { max-height: 340px; overflow-y: auto; padding: 2px; } .demo .thread li { flex-shrink: 0; } .demo .compose { display: flex; gap: 8px; align-items: end; } .demo .compose label { flex: 1; margin: 0; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .suggestions button { border-color: var(--accent); color: var(--accent); padding: 6px 12px; font-size: .9rem; text-align: left; }
+.waiting, .htmx-request .ready { display: none; } .htmx-request .waiting { display: inline; }
+.hero { grid-template-rows: auto 1fr; } .hero .try { grid-column: 2; grid-row: 1 / 3; } .record { grid-column: 1; } .record:empty { display: none; } .record p { margin: 0 0 8px; } .demo .heading { flex-wrap: nowrap; } .demo .heading a { white-space: nowrap; }
+.says td { width: 33%; } .says q { font-weight: 600; } .promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 40px; } .promises p { margin: 0; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding-top: 4px; } .hero .try, .record { grid-column: 1; grid-row: auto; } }
+@media (max-width: 760px) { .says td { width: auto; } }

@@ -1,31 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Dellivery NDR Rescue{% endblock %}
+{% block head %}
+  <meta name="description" content="A delivery agent that talks to customers in English, Hindi, Hinglish and Tamil after a failed delivery.">
+  <script src="/static/demo.js" defer></script>
+{% endblock %}
+{% block header %}
+<header class="bar site">
+  <a class="brand" href="/">Dellivery NDR Rescue</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="/docs">API</a><a href="/ops">Desk sign-in</a></nav>
+</header>
+{% endblock %}
 {% block content %}
-<section class="card welcome">
-  <h1>Dellivery NDR Rescue</h1>
-  <p>When a delivery fails, this agent chats with the customer in English, Hindi, Hinglish or Tamil, agrees what to do next, and records it in the courier's system (TMS).</p>
-  <div class="actions">
-    <a class="button primary" href="/ops">Open the operations dashboard</a>
-    <a class="button" href="/docs">API documentation</a>
-  </div>
+<div class="home">
+  <section class="hero">
+    <div class="intro">
+      <h1>A missed delivery, sorted out in one short chat</h1>
+      <p class="lead">When a courier cannot deliver a parcel, our agent messages the customer in English, Hindi, Hinglish or Tamil. It agrees what to do next and saves it in the courier's system.</p>
+      <p class="notice"><strong>Judges:</strong> the site is awake now, so you can start testing. It sleeps after 15 minutes without visitors. After a pause, open this page again and wait for it to load before sending API requests. The first request to a sleeping site can fail with a 502 error.</p>
+    </div>
+    <div class="card try">{% include "_demo_start.html" %}</div>
+    <section id="record" class="record"></section>
+  </section>
 
-  <p class="notice"><strong>Judges:</strong> the site is awake now, so you can start testing. It sleeps after 15 minutes without visitors. After a pause, open this page again and wait for it to load before sending API requests. The first request to a sleeping site can fail with a 502 error.</p>
+  <section id="how">
+    <h2>What customers say, and what happens</h2>
+    <table class="list says">
+      <thead><tr><th>The customer writes</th><th>The agent</th><th>Saved in the courier's system</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Customer"><q>Please come tomorrow evening</q></td><td data-label="Agent"><span>Reads back the day and time, and waits for a yes</span></td><td data-label="Saved"><span>New delivery slot</span></td></tr>
+        <tr><td data-label="Customer"><q lang="hi">मेरे पास कैश नहीं था</q></td><td data-label="Agent"><span>Offers to switch to online payment</span></td><td data-label="Saved"><span>Payment link sent</span></td></tr>
+        <tr><td data-label="Customer"><q>Address galat hai bhai</q></td><td data-label="Agent"><span>Collects the correct address and checks the PIN code</span></td><td data-label="Saved"><span>Corrected address</span></td></tr>
+        <tr><td data-label="Customer"><q lang="ta">எனக்கு வேண்டாம்</q></td><td data-label="Agent"><span>Confirms that the order should go back</span></td><td data-label="Saved"><span>Return to seller</span></td></tr>
+        <tr><td data-label="Customer"><q>STOP</q></td><td data-label="Agent"><span>Stops at once, without asking why</span></td><td data-label="Saved"><span>Opted out</span></td></tr>
+      </tbody>
+    </table>
+  </section>
 
-  <h2>What it can do</h2>
-  <ul>
-    <li>Book a new delivery slot, correct an address, switch to online payment, or arrange a return</li>
-    <li>Read every change back and wait for a yes before recording it</li>
-    <li>Stop messaging as soon as the customer says STOP</li>
-    <li>Hand the conversation to a person when needed</li>
-  </ul>
+  <section class="promises">
+    <div><h2>Nothing changes without a yes</h2><p>Apart from STOP, every change is read back first. One failed delivery can never be booked twice.</p></div>
+    <div><h2>Private by default</h2><p>Messages and addresses are encrypted. Logs never contain them, and phone numbers stay hidden from staff until needed.</p></div>
+    <div><h2>People stay in charge</h2><p>The desk sees who needs help, takes over a chat, and hands it back. The agent never promises refunds or discounts.</p></div>
+  </section>
 
-  <h2>Evaluation API</h2>
-  <p>Start a conversation:</p>
-  <pre><code>POST /api/eval/conversations
+  <section class="card" id="api">
+    <h2>Evaluation API</h2>
+    <p>Start a conversation:</p>
+    <pre><code>POST /api/eval/conversations
 {"awb": "...", "tms_api_key": "..."}</code></pre>
-  <p>Send a customer message. The reply comes after any change is recorded in the TMS:</p>
-  <pre><code>POST /api/eval/conversations/{id}/messages
+    <p>Send a customer message. The reply comes after any change is recorded in the TMS:</p>
+    <pre><code>POST /api/eval/conversations/{id}/messages
 {"text": "..."}</code></pre>
-  <p class="muted small">Service status: <a href="/health/ready">/health/ready</a></p>
-</section>
+    <p class="muted small">Service status: <a href="/health/ready">/health/ready</a></p>
+  </section>
+</div>
 {% endblock %}

@@ -18,7 +18,7 @@ from app.api import health
 from app.config import get_settings
 from app.db.crypto import keyed_hash
 from app.logging import configure_logging, request_id_var
-from app.web import WEB_FOLDER, chat, ops, welcome
+from app.web import WEB_FOLDER, chat, demo, ops, welcome
 from app.worker import Worker
 
 logger = logging.getLogger(__name__)
@@ -52,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(eval_api.router)
     app.include_router(ops.router)
     app.include_router(chat.router)
+    app.include_router(demo.router)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:
@@ -83,7 +84,7 @@ def create_app() -> FastAPI:
                     "default-src 'self'; frame-ancestors 'none'; "
                     "base-uri 'none'; form-action 'self'"
                 )
-            if request.url.path.startswith(("/ops", "/chat", "/api")):
+            if request.url.path.startswith(("/ops", "/chat", "/api", "/demo")):
                 response.headers["Cache-Control"] = "no-store"
             # Log the route pattern, not the URL, which can contain customer data.
             route = request.scope.get("route")

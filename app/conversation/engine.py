@@ -41,6 +41,8 @@ _CITY_BY_PIN = {
     "110": "Delhi", "226": "Lucknow", "302": "Jaipur", "400": "Mumbai", "411": "Pune",
     "500": "Hyderabad", "560": "Bengaluru", "600": "Chennai", "641": "Coimbatore", "800": "Patna",
 }  # fmt: skip
+# Conversations about sandbox deliveries that are not on our own NDR list.
+_TEST_SOURCES = ("eval", "demo")
 _TAMIL_NADU = {"Chennai", "Coimbatore"}
 
 
@@ -61,10 +63,10 @@ def start(
 ) -> tuple[Conversation, list[str]]:
     ndr = tms.get_ndr(awb)
     shipment = tms.get_shipment(awb)
-    event = store_ndr(session, ndr, "eval" if source == "eval" else "feed")
-    # STOP covers all of a customer's orders. The evaluation API relies on the TMS flag alone,
-    # because every test shipment made in the sandbox has the same phone number.
-    if source != "eval" and session.get(OptOut, event.phone_hash):
+    event = store_ndr(session, ndr, source if source in _TEST_SOURCES else "feed")
+    # STOP covers all of a customer's orders. The evaluation API and the demo rely on the TMS
+    # flag alone, because every test shipment made in the sandbox has the same phone number.
+    if source not in _TEST_SOURCES and session.get(OptOut, event.phone_hash):
         raise ContactNotAllowed
 
     # Booking a slot closes the NDR. If one is open, any slot still shown is from before the parcel
@@ -562,7 +564,7 @@ class _Turn:
         # Stop messaging first; telling the TMS must not be able to delay that.
         self._resolve("OPTED_OUT", State.OPTED_OUT)
         event = latest_ndr(self.session, self.conversation.shipment_id)
-        if event and self.conversation.source != "eval":
+        if event and self.conversation.source not in _TEST_SOURCES:
             self.session.execute(
                 insert(OptOut).values(phone_hash=event.phone_hash).on_conflict_do_nothing()
             )

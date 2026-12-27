@@ -1,0 +1,29 @@
+<div id="demo" class="demo">
+  <div class="heading">
+    <h2>Your chat with the agent</h2>
+    <a href="/">Start again</a>
+  </div>
+  <ol class="thread mine" tabindex="0" aria-label="Messages" aria-live="polite">
+  {% for message in messages %}<li class="{{ message.sender | lower }}"><p>{{ message.body }}</p></li>{% endfor %}
+  </ol>
+  {% if problem %}<p class="notice serious" role="alert">{{ problem }}</p>{% endif %}
+  {% if ended %}
+  <p class="notice">You said STOP, so the agent will not message this customer again.</p>
+  {% else %}
+  <form class="suggestions" hx-post="/demo/{{ conversation.id }}" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="#demo button" aria-label="Suggested replies">
+    {% for suggestion in suggestions %}<button name="text" value="{{ suggestion }}">{{ suggestion }}</button>{% endfor %}
+  </form>
+  <form class="compose" hx-post="/demo/{{ conversation.id }}" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="#demo button">
+    <label><span class="hidden">Your message</span><input id="demo-message" name="text" required maxlength="500" autocomplete="off" placeholder="Or type your own message"></label>
+    <button class="primary"><span class="ready">Send</span><span class="waiting">Sending…</span></button>
+  </form>
+  {% endif %}
+</div>
+{% if shipment is defined %}
+<section id="record" hx-swap-oob="true" class="card record" aria-live="polite">
+  <h2>What the courier's system shows</h2>
+  {% include "_timeline.html" %}
+  {% if shipment and shipment.next_attempt %}<p>Next delivery: <strong>{{ shipment.next_attempt.date }}, {{ shipment.next_attempt.slot }}</strong></p>{% endif %}
+  <p class="muted small">Read from the TMS sandbox, delivery {{ conversation.context.awb }}. It updates when the agent saves a change.</p>
+</section>
+{% endif %}

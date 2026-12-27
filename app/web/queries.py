@@ -1,4 +1,4 @@
-"""Database queries behind the dashboard."""
+"""Database queries behind the dashboard. Chats from the public demo are left out."""
 
 from dataclasses import dataclass
 
@@ -35,6 +35,7 @@ class Filters:
 def _latest_conversation():
     newest = (
         select(Conversation)
+        .where(Conversation.source != "demo")
         .ext(distinct_on(Conversation.ndr_id))
         .order_by(Conversation.ndr_id, Conversation.created_at.desc())
         .subquery()
@@ -48,6 +49,7 @@ def list_ndrs(session: Session, filters: Filters) -> tuple[list, int]:
         select(NdrEvent, Shipment.awb, latest)
         .join(Shipment, NdrEvent.shipment_id == Shipment.id)
         .outerjoin(latest, latest.ndr_id == NdrEvent.ndr_id)
+        .where(NdrEvent.source != "demo")
     )
     match filters.view:
         case "attention":
@@ -98,10 +100,15 @@ def metrics(session: Session) -> dict:
         )
     ).one()
     open_ndrs = session.scalar(
-        select(func.count()).select_from(NdrEvent).where(NdrEvent.status == "open")
+        select(func.count())
+        .select_from(NdrEvent)
+        .where(NdrEvent.status == "open", NdrEvent.source != "demo")
     )
     sent = session.scalar(
-        select(func.count()).select_from(Message).where(Message.sender == "AGENT")
+        select(func.count())
+        .select_from(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Message.sender == "AGENT", Conversation.source != "demo")
     )
 
     def percent(part: int) -> str:

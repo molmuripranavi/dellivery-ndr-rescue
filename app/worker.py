@@ -76,6 +76,7 @@ def follow_up_silent_customers() -> int:
     def is_due():
         return (
             Conversation.state.in_(WAITING),
+            Conversation.source != "demo",  # visitors leave; nobody is there to remind
             Conversation.last_sender == MessageSender.AGENT,
             Conversation.last_message_at < func.now() - delay,
         )

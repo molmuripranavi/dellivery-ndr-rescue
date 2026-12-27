@@ -87,7 +87,7 @@ class NdrEvent(Base):
 
     ndr_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     shipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shipments.id"), index=True)
-    source: Mapped[str] = mapped_column(String(8))  # feed or eval
+    source: Mapped[str] = mapped_column(String(8))  # feed, eval or demo
     status: Mapped[str] = mapped_column(String(16))  # open or closed
     brand: Mapped[str] = mapped_column(String(64))
     reason_code: Mapped[str] = mapped_column(String(64))
@@ -141,7 +141,7 @@ class Conversation(Base):
     # Shipment details, the customer's answers so far, and the proposal awaiting a "yes".
     context: Mapped[dict] = mapped_column(MutableDict.as_mutable(EncryptedJSON), default=dict)
     tms_api_key: Mapped[str | None] = mapped_column(EncryptedText)
-    source: Mapped[str] = mapped_column(String(8), default="eval")  # eval, ops or auto
+    source: Mapped[str] = mapped_column(String(8), default="eval")  # eval, demo, ops or auto
     # Why the desk should look at this, when the state is NEEDS_REVIEW.
     attention: Mapped[str | None] = mapped_column(String(32))
     outcome: Mapped[str | None] = mapped_column(String(16))  # RESCUED, RETURNED or OPTED_OUT
