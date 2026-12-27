@@ -39,7 +39,7 @@
       <h2>Delivery</h2>
       <dl class="facts">
         <dt>Customer</dt><dd>{{ event.details.name }}</dd>
-        <dt>Phone</dt><dd><span id="phone">{{ event.details.phone[:2] }}••••••{{ event.details.phone[-2:] }}</span> <button class="quiet" hx-post="/ops/shipments/{{ awb }}/phone" hx-target="#phone">Show</button></dd>
+        <dt>Phone</dt><dd><span id="phone">{{ event.details.phone[:2] }}••••••{{ event.details.phone[-2:] }}</span> {% if not judge %}<button class="quiet" hx-post="/ops/shipments/{{ awb }}/phone" hx-target="#phone">Show</button>{% endif %}</dd>
         <dt>Address</dt><dd>{{ event.details.address.line1 }}, {{ event.details.address.city }} {{ event.details.address.pincode }}</dd>
         <dt>Order</dt><dd>{{ event.brand }}{% for item in event.details["items"] %}, {{ item.name }}{% endfor %} · ₹{{ event.details.amount }}</dd>
         <dt>Reason</dt><dd>{{ REASONS.get(event.reason_code, event.reason_code) }}{% if event.remark %}<span class="sub">{{ event.remark }}</span>{% endif %}</dd>

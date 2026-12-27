@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     # Shared password for the operations dashboard. Without it the dashboard stays closed.
     ops_password: SecretStr | None = Field(default=None, min_length=12)
 
+    # Optional second password, for judges. It is published in the README, so it can use the
+    # dashboard but cannot reveal phone numbers.
+    judge_password: SecretStr | None = Field(default=None, min_length=12)
+
+    # The two /api/eval endpoints used by the challenge's automated tests.
+    eval_api_enabled: bool = True
+
     run_worker: bool = True
     # The brief asks for one reminder but gives no delay or hours, so these are our choices.
     reminder_after_minutes: int = 60
@@ -46,7 +53,7 @@ class Settings(BaseSettings):
     # The brief asks for contact within 30 minutes of a failed attempt.
     outreach_window_minutes: int = 30
 
-    @field_validator("tms_api_key", "ops_password", mode="before")
+    @field_validator("tms_api_key", "ops_password", "judge_password", mode="before")
     @classmethod
     def blank_means_unset(cls, value: object) -> object:
         return value or None

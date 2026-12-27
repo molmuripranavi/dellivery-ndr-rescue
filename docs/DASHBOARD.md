@@ -1,6 +1,7 @@
 # The operations dashboard
 
-Open `/ops` and sign in with the desk password.
+Open `/ops` and sign in with the desk password. Judges have [their own login](../README.md#test-logins),
+which cannot reveal phone numbers.
 
 | To do this | Do this |
 |---|---|
