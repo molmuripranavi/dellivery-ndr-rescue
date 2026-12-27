@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Analytics · NDR Rescue{% endblock %}
+{% block body_class %}desk{% endblock %}
+{% macro chart(title, about, first, counted, rows, empty) %}
+<section class="card chart">
+  <h2>{{ title }}</h2>
+  <p class="muted small">{{ about }}</p>
+  <table>
+    <thead><tr><th scope="col">{{ first }}</th><th scope="col">{{ counted }}</th><th scope="col">Share</th><th scope="col">Rescued</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <th scope="row">{{ row.label }}<svg class="plot" width="100%" height="10" aria-hidden="true">{% if row.count %}<rect width="{{ '%.2f' % row.bar }}%" height="10" rx="4"/><rect width="4" height="10"/>{% endif %}</svg></th>
+        <td>{{ "{:,}".format(row.count) }}</td><td>{% if row.share is none %}–{% else %}{{ "%.1f" % row.share }}%{% endif %}</td><td>{{ "{:,}".format(row.rescued) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not rows | sum("count") %}<p class="notice">{{ empty }}</p>{% endif %}
+</section>
+{% endmacro %}
+{% block content %}
+<div class="heading">
+  <div><h1>Analytics</h1><p class="muted"><span class="chip info">Sandbox data</span> Test deliveries from the TMS sandbox, not real customers.</p></div>
+  {{ ui.desk_tabs("analytics") }}
+</div>
+<div class="card period">
+  <nav class="presets" aria-label="Period">{% for code, label in periods.items() %}<a href="/ops/analytics?period={{ code }}"{% if period.name == code %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <form action="/ops/analytics">
+    <label>From <input type="date" name="start" value="{{ period.first or '' }}"></label>
+    <label>To <input type="date" name="end" value="{{ period.last or '' }}"></label>
+    <button>Apply dates</button>
+  </form>
+</div>
+{% if period.problem %}<p class="notice serious" role="alert">{{ period.problem }}</p>{% endif %}
+<p class="muted small">Showing deliveries that failed {% if period.first and period.first == period.last %}on {{ period.first | day }}{% elif period.first and period.last %}from {{ period.first | day }} to {{ period.last | day }}{% elif period.first %}from {{ period.first | day }}{% elif period.last %}up to {{ period.last | day }}{% else %}at any time{% endif %}, India time. Counted from the database at {{ now | clock }}.</p>
+{% if not data.failures %}<p class="notice">No failed deliveries are recorded for this period.</p>{% endif %}
+<dl class="tiles six">
+  <div class="tile">{{ ui.icon("box") }}<dt>Total NDR shipments</dt><dd>{{ "{:,}".format(data.shipments) }}</dd><p>{{ "{:,}".format(data.failures) }} failed deliver{{ "y" if data.failures == 1 else "ies" }}</p></div>
+  <div class="tile">{{ ui.icon("chat") }}<dt>Customers contacted</dt><dd>{{ "{:,}".format(data.contacted) }}</dd><p>a conversation was started</p></div>
+  <div class="tile">{{ ui.icon("check") }}<dt>Resolved conversations</dt><dd>{{ "{:,}".format(data.resolved) }}</dd><p>rescued, returned, stopped or closed</p></div>
+  <div class="tile">{{ ui.icon("truck") }}<dt>Rescued deliveries</dt><dd>{{ "{:,}".format(data.rescued) }}</dd><p>new slot confirmed by the TMS</p></div>
+  <div class="tile lead">{{ ui.icon("sync") }}<dt>Rescue percentage</dt><dd>{{ data.rescue_rate | percent }}</dd><p>{% if data.contacted %}{{ "{:,}".format(data.rescued) }} of {{ "{:,}".format(data.contacted) }} contacted{% else %}nobody contacted in this period{% endif %}</p></div>
+  <div class="tile">{{ ui.icon("hourglass") }}<dt>Average time to resolution</dt><dd>{{ data.average_minutes | duration }}</dd><p>{% if data.timed %}first message to result, {{ "{:,}".format(data.timed) }} conversation{{ "" if data.timed == 1 else "s" }}{% else %}no recorded results in this period{% endif %}</p></div>
+</dl>
+<div class="charts">
+  {{ chart("Failure reasons", "Why the courier could not deliver.", "Reason", "Failed", data.reasons, "No failed deliveries in this period.") }}
+  {{ chart("Conversations by language", "The language each conversation ended up in.", "Language", "Conversations", data.languages, "No conversations in this period.") }}
+</div>
+<p class="muted small">Each failed delivery is counted once, by its latest conversation. A rescue is a new delivery slot confirmed by the TMS, not proof that the parcel arrived. The average leaves out conversations without a recorded result time, such as those staff closed by hand. Website demo chats are not included.</p>
+{% endblock %}

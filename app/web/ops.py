@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.conversation import engine
+from app.conversation import engine, schedule
 from app.conversation.templates import LANGUAGES
 from app.db.locks import one_at_a_time
 from app.db.models import (
@@ -29,6 +29,7 @@ from app.db.session import get_session
 from app.safety.output_guard import Violation, find_violations
 from app.tms import feed
 from app.tms.client import TmsError
+from app.web.analytics import PERIODS, Period, analytics, read_period
 from app.web.pages import REASONS, pages
 from app.web.queries import PAGE_SIZE, VIEWS, Filters, list_ndrs, metrics
 from app.worker import can_start, start_conversation
@@ -122,6 +123,23 @@ def home(
     }
     live_part = request.headers.get("hx-target") == "live"
     return pages.TemplateResponse(request, "_live.html" if live_part else "home.html", context)
+
+
+@router.get("/analytics")
+def analytics_page(
+    request: Request,
+    person: Person,
+    session: Database,
+    period: Annotated[Period, Depends(read_period)],
+) -> HTMLResponse:
+    context = {
+        "person": person,
+        "period": period,
+        "periods": PERIODS,
+        "data": analytics(session, period),
+        "now": schedule.india_now(),
+    }
+    return pages.TemplateResponse(request, "analytics.html", context)
 
 
 @router.post("/test-ndr")
