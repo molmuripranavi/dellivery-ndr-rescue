@@ -1,26 +1,7 @@
-<div id="demo" class="demo">
-  <h2>Try it as the customer</h2>
-  <p class="muted">A courier has just failed to deliver your parcel. Pick what went wrong, and the agent will message you.</p>
-  {% if problem %}<p class="notice serious" role="alert">{{ problem }}</p>{% endif %}
-  <form hx-post="/demo" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="find button">
-    <label>What went wrong
-      <select name="reason">
-        <option value="CUSTOMER_NOT_REACHABLE">You were not home</option>
-        <option value="ADDRESS_ISSUE">The address was wrong</option>
-        <option value="COD_NOT_READY">You did not have cash ready</option>
-        <option value="CUSTOMER_REFUSED">You refused the parcel</option>
-        <option value="FUTURE_DELIVERY_REQUESTED">You asked for another day</option>
-      </select>
-    </label>
-    <label>Your language
-      <select name="language">
-        <option value="en">English</option>
-        <option value="hi">हिन्दी</option>
-        <option value="hinglish">Hinglish</option>
-        <option value="ta">தமிழ்</option>
-      </select>
-    </label>
-    <button class="primary"><span class="ready">Start the chat</span><span class="waiting">Creating a test delivery…</span></button>
-  </form>
-  <p class="muted small">Uses a made-up delivery. Please do not type real personal details.</p>
-</div>
+<section id="demo" class="phone" aria-label="Chat">
+  <div class="chat-head"><span class="avatar">{{ ui.icon("truck") }}</span><div><strong>Dellivery assistant</strong><span>Automated agent</span></div></div>
+  <div class="chat-empty">
+    {{ ui.icon("chat") }}
+    {% if problem %}<p class="notice serious" role="alert">{{ problem }}</p>{% else %}<p>Choose what went wrong and your language, then start the chat. The agent will write first.</p>{% endif %}
+  </div>
+</section>

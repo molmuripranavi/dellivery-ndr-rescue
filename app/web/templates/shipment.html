@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ awb }} · NDR Rescue{% endblock %}
+{% block body_class %}desk{% endblock %}
 {% block content %}
-<p><a href="/ops">← All deliveries</a></p>
-<h1>{{ awb }}</h1>
+<p class="back"><a href="/ops">← All deliveries</a></p>
+<div class="heading"><div><h1>{{ awb }}</h1><p class="muted">{% if event %}{{ event.brand }} · {{ REASONS.get(event.reason_code, event.reason_code) }} · {{ event.city or "City not known" }}{% endif %}</p></div></div>
 {% if error %}<p class="notice serious" role="alert">{{ error }}</p>{% endif %}
 <div class="columns">
   <section class="card">
+    <h2>Conversation</h2>
     {% include "_thread.html" %}
     {% if can_start %}
     {% if conversation %}<p class="notice">This parcel has failed again since the last conversation.</p>{% endif %}

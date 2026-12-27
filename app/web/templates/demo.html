@@ -1,0 +1,35 @@
+{% extends "site.html" %}
+{% set here = "demo" %}
+{% block title %}Live demo · Dellivery NDR Rescue{% endblock %}
+{% block head %}{{ super() }}<script src="/static/demo.js" defer></script>{% endblock %}
+{% block content %}
+<div class="wide demo-page">
+  <div class="page-head">
+    <h1>Live demo</h1>
+    <p class="muted">You are the customer. The agent is the real one, working on a made-up delivery in the TMS sandbox.</p>
+  </div>
+  <div class="demo-grid">
+    <form class="card setup" hx-post="/demo" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="find button">
+      <fieldset>
+        <legend>What went wrong?</legend>
+        {% for code, title, detail in scenarios %}
+        <label class="choice"><input type="radio" name="reason" value="{{ code }}"{% if loop.first %} checked{% endif %}><span><strong>{{ title }}</strong><small>{{ detail }}</small></span></label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="languages">
+        <legend>Your language</legend>
+        {% for code, label in [("en", "English"), ("hi", "हिन्दी"), ("hinglish", "Hinglish"), ("ta", "தமிழ்")] %}
+        <label class="choice"><input type="radio" name="language" value="{{ code }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <button class="primary"><span class="ready">Start a new chat</span><span class="waiting">Creating a test delivery…</span></button>
+      <p class="muted small">Please do not type real personal details.</p>
+    </form>
+    {% include "_demo_start.html" %}
+    <div class="side">
+      <section id="status" class="card"><h2>Delivery status</h2><p class="muted">Start a chat to follow the delivery here, step by step.</p></section>
+      <section id="record"></section>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,18 +1,30 @@
-{% extends "base.html" %}
+{% extends "site.html" %}
 {% block title %}Sign in · NDR Rescue{% endblock %}
 {% block content %}
-<section class="card login">
-  <h1>NDR Rescue desk</h1>
-  {% if closed %}
-  <p class="notice serious">The dashboard is closed. Set OPS_PASSWORD (12 characters or more) to open it.</p>
-  {% else %}
-  {% if error %}<p class="notice serious" role="alert">{{ error }}</p>{% endif %}
-  <form method="post" action="/ops/login">
-    <label>Your name <input name="name" required maxlength="40" autocomplete="name"></label>
-    <label>Desk password <input name="password" type="password" required autocomplete="current-password"></label>
-    <button class="primary">Sign in</button>
-  </form>
-  <p class="muted">Your name is recorded next to the actions you take.</p>
-  {% endif %}
-</section>
+<div class="wide login-page">
+  <section>
+    <h1>Operations Dashboard</h1>
+    <p class="lead">See every failed delivery, follow the agent's conversations, and step in when a customer needs a person.</p>
+    <ul class="ticks">
+      <li>{{ ui.icon("check") }}Search and filter failed deliveries</li>
+      <li>{{ ui.icon("check") }}Read conversations and TMS timelines</li>
+      <li>{{ ui.icon("check") }}Take over a chat and hand it back</li>
+    </ul>
+    <p>No password? <a href="/demo">Try the live demo</a> instead.</p>
+  </section>
+  <section class="card login">
+    <h2>Sign in to the desk</h2>
+    {% if closed %}
+    <p class="notice serious">The dashboard is closed. Set OPS_PASSWORD (12 characters or more) to open it.</p>
+    {% else %}
+    {% if error %}<p class="notice serious" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/ops/login">
+      <label>Your name <input name="name" required maxlength="40" autocomplete="name"></label>
+      <label>Desk password <input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary">Sign in</button>
+    </form>
+    <p class="muted small">Your name is recorded next to the actions you take.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

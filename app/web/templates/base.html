@@ -5,19 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff">
   <title>{% block title %}NDR Rescue{% endblock %}</title>
+  <link rel="preload" href="/static/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <script src="/static/htmx-2.0.11.min.js" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">Skip to the content</a>
   {% block header %}{% if person %}
-  <header class="bar">
-    <a class="brand" href="/ops">NDR Rescue</a>
-    <form method="post" action="/ops/logout"><span class="muted">{{ person }}</span> <button class="quiet">Sign out</button></form>
+  <header class="bar desk-bar">
+    <div class="wide">
+      {{ ui.brand("/ops") }}
+      <nav class="desk-nav" aria-label="Main"><a href="/ops" aria-current="page">Operations</a><a href="/demo">Live demo</a><a href="/">Website</a></nav>
+      <form method="post" action="/ops/logout"><span class="who">{{ ui.icon("person") }} {{ person }}</span> <button class="quiet">Sign out</button></form>
+    </div>
   </header>
   {% endif %}{% endblock %}
-  <main>{% block content %}{% endblock %}</main>
+  <main id="main">{% block content %}{% endblock %}</main>
+  {% block footer %}{% endblock %}
 </body>
 </html>

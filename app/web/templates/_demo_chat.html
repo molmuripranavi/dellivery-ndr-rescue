@@ -1,29 +1,33 @@
-<div id="demo" class="demo">
-  <div class="heading">
-    <h2>Your chat with the agent</h2>
-    <a href="/">Start again</a>
+<section id="demo" class="phone" aria-label="Chat">
+  <div class="chat-head"><span class="avatar">{{ ui.icon("truck") }}</span><div><strong>Dellivery assistant</strong><span>Automated agent · {{ LANGUAGES.get(conversation.language, "English") }}</span></div></div>
+  <ol class="thread mine" tabindex="0" aria-label="Messages" aria-live="polite">{{ ui.bubbles(messages) }}</ol>
+  <div class="chat-foot">
+    {% if problem %}<p class="notice serious" role="alert">{{ problem }}</p>{% endif %}
+    {% if ended %}
+    <p class="notice">You said STOP, so the agent will not message this customer again. Start a new chat to try something else.</p>
+    {% else %}
+    <form class="suggestions" hx-post="/demo/{{ conversation.id }}" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="#demo button" aria-label="Suggested replies">
+      {% for suggestion in suggestions %}<button name="text" value="{{ suggestion }}">{{ suggestion }}</button>{% endfor %}
+    </form>
+    <form class="compose" hx-post="/demo/{{ conversation.id }}" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="#demo button">
+      <label><span class="hidden">Your message</span><input id="demo-message" name="text" required maxlength="500" autocomplete="off" placeholder="Type a message"></label>
+      <button class="primary round" aria-label="Send">{{ ui.icon("send") }}</button>
+    </form>
+    {% endif %}
   </div>
-  <ol class="thread mine" tabindex="0" aria-label="Messages" aria-live="polite">
-  {% for message in messages %}<li class="{{ message.sender | lower }}"><p>{{ message.body }}</p></li>{% endfor %}
+</section>
+<section id="status" hx-swap-oob="true" class="card" aria-live="polite">
+  <h2>Delivery status</h2>
+  <ol class="progress">
+    {% for title, detail, mark in progress %}<li class="{{ mark }}"><span aria-hidden="true">{% if mark == "done" %}{{ ui.icon("check") }}{% endif %}</span><div><strong>{{ title }}</strong>{% if detail %}<small>{{ detail }}</small>{% endif %}<span class="hidden">{{ {"done": "Done", "now": "In progress", "next": "Not yet", "bad": "Problem"}[mark] }}</span></div></li>{% endfor %}
   </ol>
-  {% if problem %}<p class="notice serious" role="alert">{{ problem }}</p>{% endif %}
-  {% if ended %}
-  <p class="notice">You said STOP, so the agent will not message this customer again.</p>
-  {% else %}
-  <form class="suggestions" hx-post="/demo/{{ conversation.id }}" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="#demo button" aria-label="Suggested replies">
-    {% for suggestion in suggestions %}<button name="text" value="{{ suggestion }}">{{ suggestion }}</button>{% endfor %}
-  </form>
-  <form class="compose" hx-post="/demo/{{ conversation.id }}" hx-target="#demo" hx-swap="outerHTML" hx-disabled-elt="#demo button">
-    <label><span class="hidden">Your message</span><input id="demo-message" name="text" required maxlength="500" autocomplete="off" placeholder="Or type your own message"></label>
-    <button class="primary"><span class="ready">Send</span><span class="waiting">Sending…</span></button>
-  </form>
-  {% endif %}
-</div>
+  {% if pending %}<p class="notice waiting-yes"><strong>Waiting for your yes.</strong> {{ pending }} has not been saved yet.</p>{% endif %}
+</section>
 {% if shipment is defined %}
-<section id="record" hx-swap-oob="true" class="card record" aria-live="polite">
-  <h2>What the courier's system shows</h2>
+<section id="record" hx-swap-oob="true" class="card" aria-live="polite">
+  <h2>What the TMS shows</h2>
   {% include "_timeline.html" %}
   {% if shipment and shipment.next_attempt %}<p>Next delivery: <strong>{{ shipment.next_attempt.date }}, {{ shipment.next_attempt.slot }}</strong></p>{% endif %}
-  <p class="muted small">Read from the TMS sandbox, delivery {{ conversation.context.awb }}. It updates when the agent saves a change.</p>
+  <p class="muted small">Read from the TMS sandbox, delivery {{ conversation.context.awb }}.</p>
 </section>
 {% endif %}

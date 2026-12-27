@@ -1,0 +1,5 @@
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>{% endmacro %}
+{% macro brand(link="/") %}<a class="brand" href="{{ link }}"><img src="/static/icon.svg" alt="" width="30" height="30"><span>Dellivery <b>NDR Rescue</b></span></a>{% endmacro %}
+{% macro bubbles(messages) %}
+{% for message in messages %}<li class="{{ message.sender | lower }}"><p>{{ message.body }}</p><time>{% if message.sender == "HUMAN" %}Delivery team · {% endif %}{{ message.created_at | clock }}</time></li>{% endfor %}
+{% endmacro %}

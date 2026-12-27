@@ -1,6 +1,4 @@
 <div id="chat" hx-get="/chat/{{ conversation.id }}" hx-trigger="every 3s" hx-swap="outerHTML">
-  <ol class="thread mine">
-  {% for message in messages %}<li class="{{ message.sender | lower }}"><p>{{ message.body }}</p></li>{% endfor %}
-  </ol>
+  <ol class="thread mine">{{ ui.bubbles(messages) }}</ol>
 </div>
 {% if sent %}{% include "_chat_input.html" %}{% endif %}

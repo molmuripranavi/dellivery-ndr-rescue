@@ -93,12 +93,27 @@ def metrics(session: Session) -> dict:
         select(
             func.count(latest.id).label("contacted"),
             count(latest.id.in_(replied)).label("replied"),
+            count(latest.outcome.is_not(None), latest.state == "RESOLVED").label("resolved"),
             count(latest.outcome == "RESCUED").label("rescued"),
             count(latest.outcome == "RETURNED").label("returned"),
             count(latest.state.in_(["NEEDS_REVIEW", "HUMAN_TAKEOVER"])).label("attention"),
             func.percentile_cont(0.5).within_group(minutes).label("median_minutes"),
         )
     ).one()
+    total = session.scalar(
+        select(func.count(distinct(NdrEvent.shipment_id))).where(NdrEvent.source != "demo")
+    )
+    pending = session.scalar(
+        select(func.count())
+        .select_from(NdrEvent)
+        .outerjoin(latest, latest.ndr_id == NdrEvent.ndr_id)
+        .where(
+            NdrEvent.status == "open",
+            NdrEvent.source != "demo",
+            latest.outcome.is_(None),
+            func.coalesce(latest.state, "NEW") != "RESOLVED",
+        )
+    )
     open_ndrs = session.scalar(
         select(func.count())
         .select_from(NdrEvent)
@@ -115,6 +130,9 @@ def metrics(session: Session) -> dict:
         return f"{100 * part / row.contacted:.0f}%" if row.contacted else "–"
 
     return {
+        "total": total,
+        "pending": pending,
+        "resolved": row.resolved,
         "open": open_ndrs,
         "contacted": row.contacted,
         "reply_rate": percent(row.replied),
