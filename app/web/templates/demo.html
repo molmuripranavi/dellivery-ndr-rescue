@@ -1,7 +1,7 @@
 {% extends "site.html" %}
 {% set here = "demo" %}
 {% block title %}Live demo · Dellivery NDR Rescue{% endblock %}
-{% block head %}{{ super() }}<script src="/static/demo.js" defer></script>{% endblock %}
+{% block head %}{{ super() }}<script src="{{ static('demo.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="wide demo-page">
   <div class="page-head">
