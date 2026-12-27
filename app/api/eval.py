@@ -16,7 +16,13 @@ from app.db.models import Conversation
 from app.db.session import get_session
 from app.tms.client import TmsClient, TmsNotFound, TmsUnauthorized, TmsUnavailable
 
-router = APIRouter(prefix="/api/eval", tags=["evaluation"])
+
+def switched_on() -> None:
+    if not get_settings().eval_api_enabled:
+        raise HTTPException(404, "The evaluation API is switched off")
+
+
+router = APIRouter(prefix="/api/eval", tags=["evaluation"], dependencies=[Depends(switched_on)])
 
 
 class StartRequest(BaseModel):

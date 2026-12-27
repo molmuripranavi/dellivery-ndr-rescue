@@ -46,4 +46,5 @@ curl -X POST https://dellivery-ndr-rescue-1aj4.onrender.com/api/eval/conversatio
 - Messages are understood by rules on our own server. No outside AI model is used, so customer details
   are not sent to one.
 - WhatsApp and SMS are not connected. Customers use a web chat page.
-- The dashboard is at `/ops`. Its password is in the private submission details, not here.
+- The dashboard is at `/ops`. Sign in with any name and the password `judge-ndr-rescue-2026`. This public
+  login cannot reveal phone numbers.

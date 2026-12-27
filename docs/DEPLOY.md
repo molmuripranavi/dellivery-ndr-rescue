@@ -91,6 +91,13 @@ a paid web plan.
 To protect the allowance, open **Compute** settings for your Neon project's branch and set the maximum
 size to **0.25 CU**, the smallest.
 
+## Switches
+
+These are in `render.yaml`, and can be changed in Render's **Environment** tab.
+
+- `JUDGE_PASSWORD`: the public login for judges. After the judging, delete it here and in `render.yaml`.
+- `EVAL_API_ENABLED`: set it to `false` to switch off the two `/api/eval` endpoints.
+
 ## Later updates
 
 Each push to `main` deploys once the GitHub tests pass. The app updates the database as it starts. If

@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -62,6 +63,12 @@ def signed_in(request: Request) -> str:
 Person = Annotated[str, Depends(signed_in)]
 
 
+def _matches(password: str, expected: SecretStr | None) -> bool:
+    return expected is not None and hmac.compare_digest(
+        password.encode(), expected.get_secret_value().encode()
+    )
+
+
 @router.get("/login")
 def login_form(request: Request) -> HTMLResponse:
     closed = get_settings().ops_password is None
@@ -70,14 +77,18 @@ def login_form(request: Request) -> HTMLResponse:
 
 @router.post("/login", dependencies=[Depends(same_site)])
 def login(request: Request, name: Annotated[str, Form()], password: Annotated[str, Form()]):
-    expected = get_settings().ops_password
+    settings = get_settings()
+    expected = settings.ops_password
     now = time.monotonic()
     if len(_failed_logins) == _failed_logins.maxlen and now - _failed_logins[0] < 300:
         error, status = "Too many attempts. Please wait five minutes.", 429
     elif not (name := name.strip()[:40]):
         error, status = "Please enter your name.", 400
-    elif expected and hmac.compare_digest(password.encode(), expected.get_secret_value().encode()):
-        request.session["name"] = name
+    elif _matches(password, expected):
+        request.session.update(name=name, judge=False)
+        return RedirectResponse("/ops", 303)
+    elif expected and _matches(password, settings.judge_password):
+        request.session.update(name=f"{name} (judge)", judge=True)
         return RedirectResponse("/ops", 303)
     else:
         _failed_logins.append(now)
@@ -169,6 +180,7 @@ def shipment_page(request: Request, awb: str, person: Person, session: Database)
         select(AuditEntry).where(AuditEntry.awb == awb).order_by(AuditEntry.id.desc()).limit(20)
     ).all()
     context |= {"person": person, "audit": entries, "error": request.session.pop("error", None)}
+    context["judge"] = request.session.get("judge", False)
     return pages.TemplateResponse(request, "shipment.html", context)
 
 
@@ -199,6 +211,8 @@ def timeline(request: Request, awb: str, _: Person, session: Database) -> HTMLRe
 
 @router.post("/shipments/{awb}/phone")
 def show_phone(request: Request, awb: str, person: Person, session: Database) -> HTMLResponse:
+    if request.session.get("judge"):
+        raise HTTPException(403, "The judge login cannot reveal phone numbers")
     event = _shipment_context(session, awb)["event"]
     _audit(session, person, "VIEWED_PHONE", awb)
     session.commit()
