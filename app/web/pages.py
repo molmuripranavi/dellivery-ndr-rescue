@@ -6,6 +6,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.conversation.schedule import INDIA
 from app.web import WEB_FOLDER
+from app.web.assets import static
 
 REASONS = {
     "CUSTOMER_NOT_REACHABLE": "Not reachable",
@@ -73,7 +74,12 @@ pages.env.filters["india_time"] = india_time
 pages.env.filters["clock"] = clock
 pages.env.filters["tms_time"] = tms_time
 pages.env.globals.update(
-    REASONS=REASONS, LANGUAGES=LANGUAGES, ATTENTION=ATTENTION, ACTIONS=ACTIONS, status_of=status_of
+    static=static,
+    REASONS=REASONS,
+    LANGUAGES=LANGUAGES,
+    ATTENTION=ATTENTION,
+    ACTIONS=ACTIONS,
+    status_of=status_of,
 )
 # Icons, the logo and chat bubbles, available in every page.
 pages.env.globals["ui"] = pages.env.get_template("_ui.html").module

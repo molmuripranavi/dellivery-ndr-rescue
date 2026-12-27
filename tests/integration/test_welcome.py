@@ -30,7 +30,7 @@ def test_public_pages_only_use_files_we_serve(client, path):
     for file in set(re.findall(r'(?:src|href)="(/static/[^"#]+)', page.text)):
         assert client.get(file).status_code == 200, file
     icons = client.get("/static/icons.svg").text
-    for name in re.findall(r"icons\.svg#([\w-]+)", page.text):
+    for name in re.findall(r"icons\.svg[^\"#]*#([\w-]+)", page.text):
         assert f'id="{name}"' in icons, name
     assert not re.search(r"<style|<script>| style=| onclick=", page.text)
     assert "http://" not in page.text.replace("http://testserver", "")
@@ -42,7 +42,7 @@ def test_chat_forms_wait_until_the_page_is_ready():
         page = (WEB_FOLDER / "templates" / name).read_text()
         form = re.search(r"<form [^>]*hx-post.*?</form>", page, re.S).group()
         assert re.search(r"<button [^>]*data-ready disabled", form), name
-    assert "/static/ready.js" in (WEB_FOLDER / "templates" / "base.html").read_text()
+    assert "static('ready.js')" in (WEB_FOLDER / "templates" / "base.html").read_text()
 
 
 def test_home_page_content(client):

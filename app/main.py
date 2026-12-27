@@ -10,7 +10,6 @@ from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.api import eval as eval_api
@@ -18,7 +17,8 @@ from app.api import health
 from app.config import get_settings
 from app.db.crypto import keyed_hash
 from app.logging import configure_logging, request_id_var
-from app.web import WEB_FOLDER, chat, demo, ops, welcome
+from app.web import chat, demo, ops, welcome
+from app.web.assets import FOLDER, Assets
 from app.worker import Worker
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ def create_app() -> FastAPI:
         same_site="strict",
         https_only=settings.app_env == "production",
     )
-    app.mount("/static", StaticFiles(directory=WEB_FOLDER / "static"), name="static")
+    app.mount("/static", Assets(directory=FOLDER), name="static")
     app.include_router(welcome.router)
     app.include_router(health.router)
     app.include_router(eval_api.router)
@@ -86,6 +86,8 @@ def create_app() -> FastAPI:
                 )
             if request.url.path.startswith(("/ops", "/chat", "/api", "/demo")):
                 response.headers["Cache-Control"] = "no-store"
+            else:
+                response.headers.setdefault("Cache-Control", "no-cache")
             # Log the route pattern, not the URL, which can contain customer data.
             route = request.scope.get("route")
             logger.info(
