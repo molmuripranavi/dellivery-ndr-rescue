@@ -4,7 +4,7 @@ Status on 23 December 2026:
 
 - **Working:** M1; the TMS client; both evaluation APIs; all five outcomes with safe write-back; STOP.
 - **Also working:** NDR feed, dashboard, reminder, human takeover, second failures.
-- **Not built:** AI model, WhatsApp and SMS. Deployment is
+- **Not built:** WhatsApp and SMS. Deployment is
   configured (render.yaml) but not live.
 
 **Deadline: 26 December 2026, 11:59 PM IST.**
@@ -110,9 +110,9 @@ The dangerous case is a timeout: the TMS may have applied the change even though
 - The dashboard masks PII. Revealing it requires login and is recorded in an audit table.
 - Logs contain IDs, states and timings, never message text, phone, address, tokens or API keys.
 - **Legal rule from the client brief: no phone numbers or addresses in third-party AI logs.** Messages
-  are therefore understood by rules on our own server. If a model is added, it only sees messages the
-  rules could not understand, never ones that look like an address, and with numbers removed.
-- If the model is unavailable, the agent falls back to numbered options in the customer's language.
+  are therefore read by rules on our own server first. The optional AI model only sees messages the
+  rules could not understand, never ones that look like an address, and with names and numbers removed.
+- If the model is unavailable, the rules' reply is used.
 
 ## 3. Technology choices
 
@@ -194,7 +194,7 @@ Names marked † may change once the official docs are read.
 | `TMS_API_KEY` † | Yes | Sandbox authentication | Challenge organisers |
 | `TMS_WEBHOOK_SECRET` † | Yes | Only if the TMS sends webhooks | Challenge docs |
 | `ANTHROPIC_API_KEY` | Yes | AI model | Claude Console (platform.claude.com) |
-| `LLM_MODEL` | No | Model name | We set it |
+| `AI_MODEL` | No | Model name | We set it |
 | `SESSION_SECRET` | Yes | Dashboard login cookies | We generate it |
 | `PII_ENCRYPTION_KEY` | Yes | Encrypts messages, addresses and TMS keys | We generate it |
 | `OPS_ADMIN_EMAIL`, `OPS_ADMIN_PASSWORD` | Password | First dashboard user | You choose |

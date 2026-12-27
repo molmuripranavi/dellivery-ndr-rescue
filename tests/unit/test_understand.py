@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from app.conversation.address import AddressDetails, parse_address
-from app.conversation.understand import detect_language, understand
+from app.conversation.understand import Intent, detect_language, understand
 
 MONDAY = date(2026, 12, 21)
 
@@ -87,3 +87,11 @@ def test_a_phone_number_is_not_an_address():
 )  # fmt: skip
 def test_language(message, language):
     assert detect_language(message) == language
+
+
+@pytest.mark.parametrize(("message", "intent"), [
+    ("अब इसकी ज़रूरत नहीं रही", Intent.RTO), ("ab zaroorat nahi hai", Intent.RTO),
+    ("does the phone case come in blue", Intent.UNKNOWN), ("come in the evening", Intent.REATTEMPT),
+])  # fmt: skip
+def test_misread_messages(message, intent):
+    assert understand(message, date(2026, 12, 21)).intent == intent

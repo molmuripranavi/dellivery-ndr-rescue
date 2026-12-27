@@ -37,7 +37,9 @@ curl -X POST https://dellivery-ndr-rescue-1aj4.onrender.com/api/eval/conversatio
 
 ## Good to know
 
-- Messages are understood by rules on our own server. No outside AI model is used, so customer details
-  are not sent to one.
+- Our own rules read each message first. When they cannot understand one, and AI is switched on, an AI
+  model (Claude) suggests the meaning. It cannot write to customers or change the TMS.
+- Messages that look like they contain an address are never sent to the AI model. Known names and all
+  numbers are removed first.
 - WhatsApp and SMS are not connected. Customers use a web chat page.
 - The dashboard is at `/ops`. Its password is in the private submission details, not here.

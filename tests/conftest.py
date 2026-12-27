@@ -20,6 +20,7 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["APP_ENV"] = "test"
 os.environ["OPS_PASSWORD"] = "test-password-123"
 os.environ["RUN_WORKER"] = "false"
+os.environ["ANTHROPIC_API_KEY"] = ""  # tests never call the real AI model
 os.environ["REMINDER_AFTER_MINUTES"] = "60"
 os.environ["CONTACT_UNTIL_HOUR"] = "21"
 os.environ["PII_ENCRYPTION_KEY"] = "test-key-test-key-test-key-test-key"

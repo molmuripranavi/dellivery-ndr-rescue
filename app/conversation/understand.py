@@ -25,6 +25,7 @@ class Intent(StrEnum):
     ABUSE = "ABUSE"
     HUMAN = "HUMAN"
     THANKS = "THANKS"
+    MAYBE_STOP = "MAYBE_STOP"
     UNKNOWN = "UNKNOWN"
 
 
@@ -226,9 +227,9 @@ _RTO = compile_normalised(
     _words("cancel\\w*", "return (?:it|this|the|my|to|order|parcel)", "return", "take it (?:back|away)", "fake order", "send it back", "rto",
            "never ordered", "(?:didnt|did not|not|havent|have not) (?:order|ordered)", "not mine",
            "(?:dont|do not|no longer) (?:want|need)", "not interested", "order (?:hi )?nahi? kiya",
-           "order nahin kiya", "nahi? chahiye", "nahin chahiye", "nhi chahiye", "wapas (?:le|kar|bhej)\\w*",
+           "order nahin kiya", "nahi? chahiye", "nahin chahiye", "nhi chahiye", "zaroorat nahi", "zarurat nahi", "wapas (?:le|kar|bhej)\\w*",
            "vendam", "thiruppi")
-    + "|नहीं चाहिए|नही चाहिए|वापस ले|वापस कर|वापस भेज|रद्द|कैंसल|ऑर्डर नहीं|ऑर्डर नही"
+    + "|ज़रूरत नहीं|जरूरत नहीं|नहीं चाहिए|नही चाहिए|वापस ले|वापस कर|वापस भेज|रद्द|कैंसल|ऑर्डर नहीं|ऑर्डर नही"
     + "|வேண்டாம்|திருப்பி|ரத்து|கேன்சல்|ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல"
 )  # fmt: skip
 _PREPAID = compile_normalised(
@@ -243,7 +244,7 @@ _HUMAN = compile_normalised(
     + "|किसी से बात|इंसान|अधिकारी|मैनेजर|மனிதர்|அதிகாரி|மேனேஜர்|ஒருவரிடம் பேச"
 )  # fmt: skip
 _AGREES_TO_DELIVERY = compile_normalised(
-    _words("want it", "deliver", "redeliver", "reschedule", "send it", "come", "bhej do", "bhejo", "bhej dijiye", "chahiye",
+    _words("want it", "deliver", "redeliver", "reschedule", "send it", "come(?! in\\b)", "bhej do", "bhejo", "bhej dijiye", "chahiye",
            "aa jao", "dobara", "later", "next week", "agle hafte", "baad mein", "anuppunga", "vaanga", "venum")
     + "|चाहिए|भेज|दोबारा|आ जा|बाद में|வேண்டும்|அனுப்பு|வாருங்கள்|வாங்க|பிறகு"
 )  # fmt: skip

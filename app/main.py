@@ -1,6 +1,7 @@
 """Application entry point. Run with: uv run uvicorn app.main:app --reload"""
 
 import logging
+import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -16,6 +17,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.api import eval as eval_api
 from app.api import health
 from app.config import get_settings
+from app.conversation import ai
 from app.db.crypto import keyed_hash
 from app.logging import configure_logging, request_id_var
 from app.web import WEB_FOLDER, chat, ops, welcome
@@ -33,6 +35,8 @@ def create_app() -> FastAPI:
         worker = Worker() if settings.run_worker else None
         if worker:
             worker.start()
+        if settings.anthropic_api_key:
+            threading.Thread(target=ai.warm_up, daemon=True).start()
         yield
         if worker:
             await run_in_threadpool(worker.stop)

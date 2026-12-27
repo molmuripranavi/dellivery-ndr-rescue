@@ -7,18 +7,20 @@ has been read back to the customer and they have said yes.
 import logging
 import re
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
-from sqlalchemy import func, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.conversation import schedule
+from app.config import Settings, get_settings
+from app.conversation import ai, schedule
 from app.conversation.address import AddressDetails
 from app.conversation.templates import day_name, opening_key, say, slot_name
 from app.conversation.understand import Intent, Understanding, understand
 from app.db.models import (
+    AiCall,
     Conversation,
     ConversationState,
     Message,
@@ -43,6 +45,9 @@ _CITY_BY_PIN = {
 }  # fmt: skip
 _TAMIL_NADU = {"Chennai", "Coimbatore"}
 
+
+# While we collect any of these, a reply may contain an address.
+_ADDRESS_STEPS = {"address", "line1", "landmark", "pincode", "city"}
 
 WAITING_STATES = [
     State.OPEN,
@@ -223,6 +228,10 @@ class _Turn:
             return [self._say("stop_or_cancel")]
 
         found = self._plain_answer(text, found, collecting)
+        if found.intent == Intent.UNKNOWN:
+            found = self._ask_ai(text, collecting) or found
+        if found.intent == Intent.MAYBE_STOP:
+            return [self._say("stop_or_cancel")]
         replies = self._act_on(found)
         if found.asked_for_money:
             replies.insert(0, self._say("no_promise"))
@@ -261,6 +270,44 @@ class _Turn:
             self.context["draft"] = {**self.context.get("draft", {}), "city": plain.title()}
             return Understanding(Intent.ADDRESS, address=AddressDetails())
         return found
+
+    def _ask_ai(self, text: str, collecting: str | None) -> Understanding | None:
+        """A second opinion on a message the rules could not understand."""
+        settings = get_settings()
+        if settings.anthropic_api_key is None or collecting in _ADDRESS_STEPS:
+            return None  # an answer to an address question may be an address
+        message = ai.safe_to_send(text, self.context["name"], self.context["address"])
+        if message is None or not self._ai_allowed(settings):
+            return None
+        proposal = self.context.get("proposal")
+        asked = f"confirm {proposal['action']}" if proposal else collecting or "what to do next"
+        answer = ai.ask(
+            message,
+            today=self.now.date(),
+            reason=self.context["reason_code"],
+            last_question=asked,
+        )
+        found = answer.understanding
+        self.session.add(
+            AiCall(
+                conversation_id=self.conversation.id,
+                model=answer.model,
+                result=found.intent if found else "NO_ANSWER",
+                input_tokens=answer.input_tokens,
+                output_tokens=answer.output_tokens,
+                cost_inr=answer.cost_inr,
+            )
+        )
+        self.session.commit()
+        return found
+
+    def _ai_allowed(self, settings: Settings) -> bool:
+        mine = AiCall.conversation_id == self.conversation.id
+        today = AiCall.created_at > func.now() - timedelta(days=1)
+        total, here = self.session.execute(
+            select(func.count().filter(today), func.count().filter(mine)).where(or_(today, mine))
+        ).one()
+        return total < settings.ai_calls_per_day and here < settings.ai_calls_per_conversation
 
     # --- Choosing a response ---
 

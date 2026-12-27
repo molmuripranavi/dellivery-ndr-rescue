@@ -4,7 +4,12 @@ AI-powered multilingual delivery NDR rescue agent for the India AI Open Round 2 
 
 **Status:** both evaluation APIs work end to end against the real TMS sandbox in English, Hindi,
 Hinglish and Tamil. The [dashboard](docs/DASHBOARD.md), one-time reminder and human takeover are built.
-An AI model, WhatsApp and SMS are **not connected**.
+WhatsApp and SMS are **not connected**.
+
+**How it uses AI:** our own rules read each message first. If they cannot understand it, an AI model
+(Claude) suggests the meaning. It never writes to the customer or changes the TMS, messages with address
+details are not sent to it, and names and numbers are removed. It is optional: without an
+`ANTHROPIC_API_KEY`, the app uses the rules only.
 
 **Judges:** the free hosting sleeps when idle, so please read the short [note for judges](docs/JUDGES.md)
 before testing.

@@ -65,6 +65,20 @@ be read. In that case, put the old key back, or start with a new Neon project.
 uv run python scripts/live_check.py https://YOUR-ADDRESS
 ```
 
+## Optional: switch on the AI model
+
+It helps with messages the rules cannot understand. Unlike everything else here it **costs money**: about
+₹0.50 for each message it helps with (an estimate). Clear messages do not use it.
+
+1. Sign in to the Claude Console, <https://platform.claude.com>, and add a small amount of credit.
+2. Turn automatic top-up **off** and set a low monthly spending limit.
+3. Create an API key and copy it. Never put it in chat, in GitHub or in the submission form.
+4. In Render, open your service, then **Environment**, and add `ANTHROPIC_API_KEY` with the key.
+   Save, and let Render redeploy.
+
+The app also limits itself to 300 AI checks a day and 10 in each conversation. To switch AI off, delete
+the variable. The default model, Claude Opus 5.6, needs Anthropic's 30-day data retention.
+
 ## What to submit
 
 - `POST https://YOUR-ADDRESS/api/eval/conversations`

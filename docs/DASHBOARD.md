@@ -24,8 +24,9 @@ Open `/ops` and sign in with the desk password.
 ## What the numbers mean
 
 - **Rescued:** the TMS confirmed a new delivery slot. It does not mean the parcel has been delivered.
-- **Cost per rescue:** messages sent x `MESSAGE_COST_INR`, divided by rescues. It is ₹0 now because
-  our chat page is free and no AI model is used. It excludes hosting.
+- **Cost per rescue:** messages sent x `MESSAGE_COST_INR`, plus AI use, divided by rescues. Our chat
+  page is free. AI cost is worked out from the tokens used at an approximate ₹90 to the dollar. It
+  excludes hosting.
 
 ## How it reaches customers
 

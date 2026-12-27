@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, aliased
 
 from app.config import get_settings
-from app.db.models import Conversation, Message, NdrEvent, Shipment
+from app.db.models import AiCall, Conversation, Message, NdrEvent, Shipment
 
 PAGE_SIZE = 25
 ACTIVE = ["OPEN", "DIAGNOSING", "AWAITING_DETAILS", "AWAITING_CONFIRMATION", "WRITING"]
@@ -104,6 +104,11 @@ def metrics(session: Session) -> dict:
         select(func.count()).select_from(Message).where(Message.sender == "AGENT")
     )
 
+    ai_calls, ai_cost = session.execute(
+        select(func.count(), func.coalesce(func.sum(AiCall.cost_inr), 0)).select_from(AiCall)
+    ).one()
+    cost = sent * get_settings().message_cost_inr + ai_cost
+
     def percent(part: int) -> str:
         return f"{100 * part / row.contacted:.0f}%" if row.contacted else "–"
 
@@ -117,7 +122,6 @@ def metrics(session: Session) -> dict:
         "attention": row.attention,
         "median_minutes": None if row.median_minutes is None else float(row.median_minutes),
         "messages_per_rescue": f"{sent / row.rescued:.1f}" if row.rescued else "–",
-        "cost_per_rescue": (
-            f"₹{sent * get_settings().message_cost_inr / row.rescued:.2f}" if row.rescued else "–"
-        ),
+        "ai_calls": ai_calls,
+        "cost_per_rescue": (f"₹{cost / row.rescued:.2f}" if row.rescued else "–"),
     }

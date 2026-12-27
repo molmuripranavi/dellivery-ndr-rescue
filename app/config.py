@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     # Shared password for the operations dashboard. Without it the dashboard stays closed.
     ops_password: SecretStr | None = Field(default=None, min_length=12)
 
+    # Optional. With a key, an AI model helps with messages the rules cannot understand.
+    anthropic_api_key: SecretStr | None = None
+    ai_model: Literal["claude-opus-5-6", "claude-haiku-5-5"] = "claude-opus-5-6"
+    # The evaluation API is public, so limit what a stranger could make us spend.
+    ai_calls_per_day: int = Field(default=300, ge=0)
+    ai_calls_per_conversation: int = Field(default=10, ge=0)
+    inr_per_usd: float = 90  # approximate; used only for the dashboard's cost figure
+
     run_worker: bool = True
     # The brief asks for one reminder but gives no delay or hours, so these are our choices.
     reminder_after_minutes: int = 60
@@ -46,7 +54,7 @@ class Settings(BaseSettings):
     # The brief asks for contact within 30 minutes of a failed attempt.
     outreach_window_minutes: int = 30
 
-    @field_validator("tms_api_key", "ops_password", mode="before")
+    @field_validator("tms_api_key", "ops_password", "anthropic_api_key", mode="before")
     @classmethod
     def blank_means_unset(cls, value: object) -> object:
         return value or None

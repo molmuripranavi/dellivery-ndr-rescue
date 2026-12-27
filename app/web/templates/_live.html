@@ -6,7 +6,7 @@
     <div class="tile"><dt>Contacted</dt><dd>{{ metrics.contacted }}</dd><p>{{ metrics.reply_rate }} replied</p></div>
     <div class="tile"><dt>Returned</dt><dd>{{ metrics.returned }}</dd><p>confirmed by the customer</p></div>
     <div class="tile"><dt>Median time to resolve</dt><dd>{% if metrics.median_minutes is none %}–{% elif metrics.median_minutes < 1 %}&lt;1 min{% elif metrics.median_minutes < 120 %}{{ metrics.median_minutes | round | int }} min{% else %}{{ (metrics.median_minutes / 60) | round(1) }} h{% endif %}</dd><p>target: under 2 hours</p></div>
-    <div class="tile"><dt>Cost per rescue</dt><dd>{{ metrics.cost_per_rescue }}</dd><p>{{ metrics.messages_per_rescue }} messages, excluding hosting. Target: under ₹10</p></div>
+    <div class="tile"><dt>Cost per rescue</dt><dd>{{ metrics.cost_per_rescue }}</dd><p>{{ metrics.messages_per_rescue }} messages, {{ metrics.ai_calls }} AI checks in total. Excludes hosting. Target: under ₹10</p></div>
   </dl>
   <p class="muted small">{{ "{:,}".format(total) }} match these filters · {{ "{:,}".format(metrics.open) }} open in the TMS · updates every 10 seconds. A rescue is a new delivery slot confirmed by the TMS.</p>
   {% if rows %}
